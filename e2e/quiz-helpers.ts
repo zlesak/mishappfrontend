@@ -46,10 +46,19 @@ export function listingRow(scope: Page | Locator, name: string): Locator {
  * click, which then goes nowhere (seen with four workers on CI). Waiting for the first old row to
  * leave the page is a definite signal; asking whether the shown names "look narrowed" is not — the
  * list is briefly empty while it re-renders, and a full-text match need not contain the name.
+ *
+ * The row is taken in one look (`elementHandles`), not counted first and fetched after. Some filters
+ * search by themselves once their value is committed — a date picker on Enter — so a search can be
+ * on its way when this runs. If its answer empties the list between a count and a fetch, the fetch
+ * (`elementHandle`, which has no timeout of its own) waits for a row that never comes and the test
+ * dies on its overall limit (#108). With a search already on its way, this helper may return as soon
+ * as that search lands and detaches the remembered row, before the one behind "Hledat" has rendered;
+ * callers' assertions retry until the last search has rendered.
  */
 export async function submitSearch(scope: Locator): Promise<void> {
   const rows = scope.getByRole('list').first().getByRole('listitem');
-  const before = (await rows.count()) > 0 ? await rows.first().elementHandle() : null;
+  const [before, ...others] = await rows.elementHandles();
+  await Promise.all(others.map((row) => row.dispose()));
   await scope.getByRole('button', {name: 'Hledat'}).click();
   if (before) {
     await scope.page().waitForFunction((row) => !row.isConnected, before, {timeout: 60_000});
