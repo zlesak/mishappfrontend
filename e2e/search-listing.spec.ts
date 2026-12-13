@@ -22,6 +22,19 @@ function byCodePoint(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/**
+ * A day as the listing's date pickers take it typed in (Czech format), `offset` days from the
+ * browser's today. Computed in the browser because the listing reads its dates in the browser's
+ * zone (ListingToolbar.viewerZone), which need not be the zone this runner's Node process is in.
+ */
+async function browserDay(page: Page, offset = 0): Promise<string> {
+  return page.evaluate((days) => {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    return `${date.getDate()}. ${date.getMonth() + 1}. ${date.getFullYear()}`;
+  }, offset);
+}
+
 function headings(scope: Locator): Locator {
   return scope.getByRole('list').getByRole('heading', {level: 2});
 }
@@ -33,11 +46,22 @@ async function openFilters(page: Page): Promise<Locator> {
 }
 
 test.describe.serial('search and listings', () => {
+  // The browser's day just before the chapters were written and just after, for SRC-015. Taken here
+  // rather than when SRC-015 runs, minutes later: a midnight in between would move "today" past the
+  // day they were created on. A serial group reruns from its first test on a retry, so these are
+  // always from the same run as the chapters.
+  let dayBeforeWriting = '';
+  let dayBeforeThat = '';
+  let dayAfterWriting = '';
+
   test('teacher writes two chapters sharing a token', async ({page}) => {
     test.setTimeout(ciScaled(120_000));
     await loginAsTeacher(page);
+    dayBeforeWriting = await browserDay(page);
+    dayBeforeThat = await browserDay(page, -1);
     await createChapterAndWait(page, {name: BRAIN, content: `Kapitola o mozku a míše. ${contentWord}`, model: FIXTURE_MODEL});
     await createChapterAndWait(page, {name: HEART, content: 'Kapitola o srdci.', model: FIXTURE_MODEL});
+    dayAfterWriting = await browserDay(page);
   });
 
   test.beforeEach(async ({page}, testInfo) => {
@@ -121,32 +145,30 @@ test.describe.serial('search and listings', () => {
   });
 
   test('SRC-015: the creation window includes both of its days', async ({page}) => {
-    const today = await page.evaluate(() => {
-      const now = new Date();
-      return `${now.getDate()}. ${now.getMonth() + 1}. ${now.getFullYear()}`;
-    });
-    const yesterday = await page.evaluate(() => {
-      const date = new Date(Date.now() - 24 * 3600 * 1000);
-      return `${date.getDate()}. ${date.getMonth() + 1}. ${date.getFullYear()}`;
-    });
     await page.goto('/chapters');
     const main = await openFilters(page);
     await main.getByRole('textbox', {name: 'Hledat výraz'}).fill(token);
     const from = main.getByRole('combobox', {name: 'Vytvořeno od'});
     const to = main.getByRole('combobox', {name: 'Vytvořeno do'});
 
-    // From today to today: everything created today, up to the end of the day.
-    await from.fill(today);
+    // A date picker searches by itself once Enter commits its value, so a search is usually still on
+    // its way when "Hledat" is pressed; submitSearch copes with that (#108). Whichever search lands
+    // next detaches the row submitSearch remembered, so it may return before the one behind "Hledat"
+    // has rendered; the assertions below retry until the last search has rendered.
+
+    // From the day the chapters were written to that same day: everything created on it, up to the
+    // end of the day. (Two different days only when the writing straddled midnight.)
+    await from.fill(dayBeforeWriting);
     await from.press('Enter');
-    await to.fill(today);
+    await to.fill(dayAfterWriting);
     await to.press('Enter');
     await submitSearch(main);
     await expect(headings(main)).toHaveText([BRAIN, HEART]);
 
-    // Up to yesterday only: nothing.
+    // Up to the day before: nothing.
     await from.fill('');
     await from.press('Enter');
-    await to.fill(yesterday);
+    await to.fill(dayBeforeThat);
     await to.press('Enter');
     await submitSearch(main);
     await expect(nothingFound(main)).toBeVisible();
