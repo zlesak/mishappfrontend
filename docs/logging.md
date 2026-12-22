@@ -44,12 +44,16 @@ stejná pole:
 | `event.dataset` | vždy `mish.audit` |
 | `event.action` | `create`, `update`, `delete`, `submit`, `download` |
 | `event.outcome` | `success`, `failure`, `denied` |
-| `mish.entity.type` | `chapter`, `model`, `quiz`, `quizResult` |
+| `mish.entity.type` | `chapter`, `model`, `quiz`, `quizResult`, `file` |
 | `mish.entity.id`, `mish.entity.name` | co bylo cílem |
 | `user.id`, `trace.id` | kdo a v jakém požadavku |
 
 Obsah, který uživatel napsal, se neloguje — jen názvy entit. Z jednoho auditního řádku se přes
 `trace.id` dá rozbalit všechno ostatní, co se v témže požadavku dělo.
+
+Stažení souboru se zapisuje, jen když je odmítnuté: `download` / `denied` / `file` znamená, že soubor
+s tímto id existuje, ale nepatří k žádnému modelu. Volající dostal stejné 404 jako u neexistujícího
+souboru, takže rozdíl je vidět jen tady. Dotaz na neexistující soubor se nezapisuje.
 
 ### Příklady dotazů
 

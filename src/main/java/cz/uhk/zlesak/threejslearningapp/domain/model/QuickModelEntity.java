@@ -5,6 +5,8 @@ import cz.uhk.zlesak.threejslearningapp.domain.texture.QuickTextureEntity;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 import org.springframework.data.annotation.TypeAlias;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.util.ArrayList;
@@ -29,6 +31,18 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = true)
 @Document(collection = "models")
 @TypeAlias("Model")
+// One index per level of the file tree, so ModelFileLookup finds the owner of a file without a scan.
+@CompoundIndexes({
+        @CompoundIndex(name = "model_file_level_0", def = "{'model._id': 1}", sparse = true),
+        @CompoundIndex(name = "model_file_level_1", def = "{'model.related._id': 1}", sparse = true),
+        @CompoundIndex(name = "model_file_level_2", def = "{'model.related.related._id': 1}", sparse = true),
+        @CompoundIndex(name = "model_file_level_3", def = "{'model.related.related.related._id': 1}", sparse = true),
+        @CompoundIndex(name = "model_file_level_4", def = "{'model.related.related.related.related._id': 1}", sparse = true),
+        @CompoundIndex(name = "model_file_level_5", def = "{'model.related.related.related.related.related._id': 1}", sparse = true),
+        @CompoundIndex(name = "model_file_level_6", def = "{'model.related.related.related.related.related.related._id': 1}", sparse = true),
+        @CompoundIndex(name = "model_file_level_7", def = "{'model.related.related.related.related.related.related.related._id': 1}", sparse = true),
+        @CompoundIndex(name = "model_file_level_8", def = "{'model.related.related.related.related.related.related.related.related._id': 1}", sparse = true)
+})
 public class QuickModelEntity extends AbstractEntity {
 
     /** The model file and, beneath it, its textures and their CSV annotations. */
