@@ -43,7 +43,6 @@ Compare test counts with the baseline in ENVIRONMENT.md using the same counting 
 - Defect in the fix → steps, expected, actual, evidence. The orchestrator routes it to DEV.
 - Problem that exists without the fix → "Found along the way", detailed enough to file an issue. It blocks the
   verdict only if it makes verification impossible; then say how you worked around it.
-- A restart-probe failure: compare with the known trap (#96) in ENVIRONMENT.md before calling it a regression.
 
 ## Report
 
