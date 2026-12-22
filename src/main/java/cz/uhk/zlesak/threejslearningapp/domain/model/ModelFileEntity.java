@@ -20,6 +20,14 @@ import java.util.List;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ModelFileEntity {
+
+    /**
+     * Deepest file hierarchy accepted on upload, the model file itself being level 0. The real
+     * structure is model to texture to CSV, so anything deeper is a malformed descriptor rather than
+     * legitimate nesting. Looking a file up in the stored trees relies on this limit too.
+     */
+    public static final int MAX_DEPTH = 8;
+
     String id;
     String name;
     FileSenseType senseType;

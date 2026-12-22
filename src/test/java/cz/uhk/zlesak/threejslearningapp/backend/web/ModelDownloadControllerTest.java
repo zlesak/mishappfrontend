@@ -1,7 +1,7 @@
 package cz.uhk.zlesak.threejslearningapp.backend.web;
 
 import cz.uhk.zlesak.threejslearningapp.backend.BackendException;
-import cz.uhk.zlesak.threejslearningapp.backend.service.FileStorageService;
+import cz.uhk.zlesak.threejslearningapp.backend.service.ModelFileAccessService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -17,13 +17,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ModelDownloadControllerTest {
 
-    private FileStorageService fileStorageService;
+    private ModelFileAccessService modelFileAccessService;
     private ModelDownloadController controller;
 
     @BeforeEach
     void setUp() {
-        fileStorageService = Mockito.mock(FileStorageService.class);
-        controller = new ModelDownloadController(fileStorageService);
+        modelFileAccessService = Mockito.mock(ModelFileAccessService.class);
+        controller = new ModelDownloadController(modelFileAccessService);
     }
 
     @Test
@@ -34,10 +34,12 @@ class ModelDownloadControllerTest {
 
         String header = response.getHeader(HttpHeaders.CONTENT_DISPOSITION);
         assertThat(header).startsWith("attachment;");
-        // Exactly one quoted string: the two quotes are the ones delimiting the filename, so the
-        // name's own quote did not end it early and smuggle "download" in as a parameter.
-        assertThat(header.chars().filter(character -> character == '"').count()).isEqualTo(2);
-        assertThat(header).doesNotContain("\"; download");
+        // Read the header the way a browser does: a backslash escapes the character after it. What is
+        // left must be exactly one quoted string, so the name's own quote did not end it early and
+        // smuggle "download" in as a parameter.
+        String unescaped = header.replaceAll("\\\\.", "");
+        assertThat(unescaped.chars().filter(character -> character == '"').count()).isEqualTo(2);
+        assertThat(unescaped).doesNotContain("\"; download");
     }
 
     @Test
@@ -61,7 +63,7 @@ class ModelDownloadControllerTest {
         assertThatThrownBy(() -> controller.download("../../etc/passwd", new MockHttpServletResponse()))
                 .isInstanceOf(BackendException.Validation.class);
 
-        Mockito.verifyNoInteractions(fileStorageService);
+        Mockito.verifyNoInteractions(modelFileAccessService);
     }
 
     private MockHttpServletResponse download(String filename) throws IOException {
@@ -71,7 +73,7 @@ class ModelDownloadControllerTest {
         Mockito.when(resource.getContentType()).thenReturn("model/gltf-binary");
         Mockito.when(resource.contentLength()).thenReturn((long) content.length);
         Mockito.when(resource.getInputStream()).thenReturn(new ByteArrayInputStream(content));
-        Mockito.when(fileStorageService.requireResource("abc123")).thenReturn(resource);
+        Mockito.when(modelFileAccessService.requireReadable("abc123")).thenReturn(resource);
 
         MockHttpServletResponse response = new MockHttpServletResponse();
         controller.download("abc123", response);
