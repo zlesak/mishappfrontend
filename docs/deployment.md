@@ -149,6 +149,52 @@ tehdy, když žádný neexistuje.
       demo uživatelé `alice` a `bart` se známými hesly (odstranit `infra/keycloak/realms/*.json`
       z nasazení nic nestojí a je to druhá pojistka)
 - [ ] V Keycloaku vytvořen vlastní realm a *confidential* klient, jeho secret vyplněn v `.env`
+- [ ] V produkčním realmu zapnutá ochrana proti hádání hesel — nový realm ji má **vypnutou**. Hodnoty
+      a místo v administraci jsou v části [Ochrana přihlašování](#ochrana-přihlašování-proti-hádání-hesel)
 - [ ] Brána má důvěryhodný certifikát
 - [ ] Nastavené zálohování volume `mongo-data`
 - [ ] Ověřeno přihlášení, vytvoření kapitoly, nahrání modelu a průchod kvízem
+
+---
+
+## Ochrana přihlašování proti hádání hesel
+
+Přihlašovací stránka je dostupná komukoli z internetu. V administraci Keycloaku vyberte vlevo nahoře
+produkční realm a otevřete **Realm settings → Security defenses → Brute force detection**. Nastavte
+a uložte:
+
+| Pole | Hodnota | Význam |
+|---|---|---|
+| **Enabled** | On | Bez toho se neúspěšné pokusy nijak nebrzdí. |
+| **Max login failures** | 5 | Po kolika chybných heslech se účet zamkne. |
+| **Permanent lockout** | **Off** | Trvalý zámek by komukoli, kdo zná uživatelské jméno, dovolil vyřadit studentovi účet do zásahu správce. |
+| **Wait increment** | 1 minuta | Délka prvního zámku; s každými dalšími pěti chybami o minutu roste. |
+| **Max wait** | 15 minut | Delší zámek nenastane. |
+| **Failure reset time** | 12 hodin | Po této době bez další chyby se počítadlo vynuluje. |
+| **Quick login check milliseconds** | 1000 | Dvě chyby rychleji po sobě zamknou účet hned, bez čekání na pátou. |
+| **Minimum quick login wait** | 1 minuta | Délka zámku po takto rychlých chybách. |
+
+Stejné hodnoty má vývojový `mock-realm`. I dočasný zámek může cizí člověk opakovaně vyvolávat, student
+se ale po jeho vypršení dostane dovnitř bez správce.
+
+### Co se děje při zamčení
+
+- Uživatel vidí **stejnou hlášku jako při chybném hesle** („Invalid username or password.“), a to i když
+  zadá heslo správně. Že je účet zamčený, se nedozví. Až tedy někdo nahlásí, že mu „nejde správné
+  heslo“, zkontrolujte nejdřív zámek.
+- První zámek trvá minutu a skončí sám. Pokusy během zámku se nepočítají a neprodlužují ho. První chyba
+  po jeho vypršení ale účet zamkne znovu; úspěšné přihlášení počítadlo vynuluje.
+- Zámek platí pro účet, ne pro adresu: ostatní uživatelé se přihlašují dál.
+
+### Jak účet odemknout
+
+Obvykle stačí minutu počkat (po opakovaných chybách až 15 minut). Hned to jde v administraci Keycloaku ve správném realmu:
+
+- **Jeden účet:** **Users** (zamčený má ve sloupci Status „Temporarily locked“) → klepnout na jméno →
+  vypnout přepínač **Temporarily locked**. Platí okamžitě, **Save už nemačkejte**.
+- **Všechny účty:** **Users** → nabídka se třemi tečkami vedle **Add user** → **Unlock all users**.
+
+> Pozor na **Save** v detailu zamčeného účtu. Keycloak 21.1.1 tam po dobu zámku ukazuje účet jako
+> „Disabled“ a uložením ho opravdu a natrvalo zakáže. Uživatel pak při správném hesle vidí „Account is disabled,
+> contact your administrator.“ a zámek už s tím nesouvisí — účet je potřeba znovu povolit přepínačem
+> **Enabled** vpravo nahoře.

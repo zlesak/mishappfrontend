@@ -19,6 +19,11 @@ Test accounts come from the imported Keycloak realm:
 | `alice` | `password` | teacher |
 | `bart`  | `password` | student |
 
+Five wrong passwords lock an account for a minute, and Keycloak then rejects even the correct one with
+the same "Invalid username or password." How to unlock it is in
+[docs/deployment.md](../docs/deployment.md#ochrana-přihlašování-proti-hádání-hesel). The realm is
+imported on first start only, so a stack created earlier keeps its old settings.
+
 `.env.example` is a development file with throwaway credentials. For anything reachable from a
 network start from [`.env.production.example`](.env.production.example) instead — it has no usable
 values, so nothing can be left at a default by accident.
