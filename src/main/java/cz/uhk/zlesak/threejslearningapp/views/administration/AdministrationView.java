@@ -7,6 +7,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.TabSheet;
+import com.vaadin.flow.router.AfterNavigationEvent;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import cz.uhk.zlesak.threejslearningapp.backend.service.CurrentUserProvider;
@@ -70,6 +71,23 @@ public class AdministrationView extends AbstractView<ChapterService> {
         this.currentUserProvider = currentUserProvider;
 
         buildLayout();
+    }
+
+    /**
+     * Passes the navigation on to the chapter listing, which loads its first page there.
+     *
+     * <p>The router only reaches components that are attached, and the tab sheet attaches the content of
+     * the selected tab later, just before the response is sent. On the way in the listing would
+     * therefore never hear about the navigation and the tab would stay empty. When the view is reused
+     * the listing is attached and the router calls it itself, so doing it here too would load it twice.
+     *
+     * @param event after navigation event with event details
+     */
+    @Override
+    public void afterNavigation(AfterNavigationEvent event) {
+        if (!chapterListingView.isAttached()) {
+            chapterListingView.afterNavigation(event);
+        }
     }
 
     /**

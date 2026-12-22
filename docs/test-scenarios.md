@@ -9,7 +9,7 @@ identifikátor, takže se na něj dá odkázat z obhajoby i z hlášení chyby, 
 |---|---|---|---|
 | Jednotkové a komponentové (Java) | JUnit 5, Mockito, Karibu | `src/test/java` | 940 |
 | Jednotkové (TypeScript, 3D vrstva) | Vitest | `src/main/frontend/js/**/*.test.ts` | 78 |
-| End-to-end | Playwright, projekt `e2e` | `e2e/*.spec.ts` | 76 |
+| End-to-end | Playwright, projekt `e2e` | `e2e/*.spec.ts` | 78 |
 | Přístupnost (axe) | Playwright, projekt `a11y` | `e2e/axe.spec.ts` | 10 rout × 2 režimy |
 | Použitelnost (měření) | Playwright, projekt `usability` | `e2e/usability.spec.ts` | 8 úloh |
 | Výkon (aplikace) | k6 | `perf/smoke.js` | 3 profily |
@@ -29,6 +29,7 @@ nemá jak projekt z výchozího běhu vynechat.
 | E-AUTH-1 | Přihlášení, hlídání rout podle role, cookies a přepnutí motivu | `auth-role-guard.spec.ts` | Účty `alice`, `bart` |
 | E-CHAP-1 | Vyučující vytvoří, zobrazí, najde a smaže kapitolu | `chapter-crud.spec.ts` | Fixture model |
 | E-CHAP-2 | Import kapitoly ze ZIP do editoru | `chapter-import.spec.ts` | — |
+| E-CHAP-3 | Importovaná kapitola s obrázky, jejíž uložení přesáhne výchozí limit Vaadinu (10 Mi znaků), se uloží | `chapter-import.spec.ts` | Fixture model |
 | E-MOD-1 | Vyučující nahraje, zobrazí, najde a smaže model | `model-crud.spec.ts` | — |
 | E-MOD-2 | Model zůstává ve scéně při odebrání textur a CSV, zmizí až s vlastním souborem | `model-assets-visibility.spec.ts` | — |
 | E-QUIZ-1 | Vyučující vytvoří kvíz, projde jej, najde a smaže | `quiz-crud-execute.spec.ts` | Fixture kapitola |

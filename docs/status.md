@@ -12,7 +12,7 @@ a následné úpravy UI.
 |---|---|---|---|
 | Java (JUnit, Mockito, Karibu) | `src/test/java` | 940 | před posledními úpravami CSS a textů |
 | TypeScript (Vitest) | `src/main/frontend/js/**/*.test.ts` | 78 | ano |
-| E2E (Playwright, projekt `e2e`) | `e2e/*.spec.ts` | 77 (pokrytí katalogu pravidel: `e2e/ACCEPTANCE.md`) | ano |
+| E2E (Playwright, projekt `e2e`) | `e2e/*.spec.ts` | 78 (pokrytí katalogu pravidel: `e2e/ACCEPTANCE.md`) | ano |
 | Přístupnost (axe, projekt `a11y`) | `e2e/axe.spec.ts` | 10 rout × 2 režimy | ano |
 | Použitelnost (projekt `usability`) | `e2e/usability.spec.ts` | 8 úloh | ano |
 | Výkon 3D scény (projekt `perf`) | `e2e/*perf*.spec.ts` | 5 | ano |
@@ -66,7 +66,8 @@ v [accessibility-progress.md](accessibility-progress.md).
   a jméno canvasu, jména a velikost cílů v panelu, popisky navázané na pole, nadpis detailu kapitoly,
   upozornění na odkazy bez popisného textu při ukládání.
 - **Z-1** — axe sweep přes všech deset rout v obou barevných režimech s nulovou tolerancí pro
-  `serious` a `critical`. První běh našel tři nálezy, všechny naše, všechny opravené.
+  `serious` a `critical` (jedna úprava stránky před měřením kvůli Vaadinu, viz
+  [accessibility-progress.md](accessibility-progress.md)). První běh našel tři nálezy, všechny naše, všechny opravené.
 
 ### Nálezy z automatizovaného průchodu
 

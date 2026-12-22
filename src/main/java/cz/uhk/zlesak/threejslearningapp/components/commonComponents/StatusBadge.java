@@ -21,16 +21,16 @@ public class StatusBadge extends Span {
         /** Neutral, for a plain fact that still needs to stand out. */
         NEUTRAL(""),
         /** Something succeeded or is complete. */
-        SUCCESS(" success"),
+        SUCCESS("success"),
         /** Something needs attention before the user can go on. */
-        WARNING(" contrast"),
+        WARNING("contrast"),
         /** Something failed or is missing. */
-        ERROR(" error");
+        ERROR("error");
 
-        private final String themeSuffix;
+        private final String themeName;
 
-        Tone(String themeSuffix) {
-            this.themeSuffix = themeSuffix;
+        Tone(String themeName) {
+            this.themeName = themeName;
         }
     }
 
@@ -54,6 +54,9 @@ public class StatusBadge extends Span {
         if (label == null || label.isBlank()) {
             throw new IllegalArgumentException("A badge without a word carries no information");
         }
-        getElement().getThemeList().add("badge" + (tone == null ? "" : tone.themeSuffix));
+        getElement().getThemeList().add("badge");
+        if (tone != null && !tone.themeName.isEmpty()) {
+            getElement().getThemeList().add(tone.themeName);
+        }
     }
 }

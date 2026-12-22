@@ -5,9 +5,13 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.tabs.TabSheet;
+import com.vaadin.flow.router.Location;
+import com.vaadin.flow.router.NavigationTrigger;
 import cz.uhk.zlesak.threejslearningapp.backend.service.CurrentUserProvider;
+import cz.uhk.zlesak.threejslearningapp.components.listItems.EntityRow;
 import cz.uhk.zlesak.threejslearningapp.domain.chapter.ChapterEntity;
 import cz.uhk.zlesak.threejslearningapp.domain.common.PageResult;
 import cz.uhk.zlesak.threejslearningapp.domain.model.ModelFileEntity;
@@ -25,6 +29,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -34,6 +40,8 @@ import static cz.uhk.zlesak.threejslearningapp.testsupport.VaadinTestSupport.fin
 import static cz.uhk.zlesak.threejslearningapp.testsupport.VaadinTestSupport.findButtonByText;
 import static cz.uhk.zlesak.threejslearningapp.testsupport.VaadinTestSupport.findFirst;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -94,16 +102,73 @@ class AdministrationViewKaribuTest {
         verify(chapterService, atLeastOnce()).readEntities(any());
     }
 
+    /**
+     * Goes through the router and never touches the tabs. Switching away and back loads the chapters
+     * through the selection listener, which hides an administration centre that opens empty.
+     */
     @Test
-    void view_shouldCallChapterServiceOnInitialLoad() {
-        AdministrationView view = new AdministrationView(chapterService, modelService, quizService, new CurrentUserProvider());
-        UI.getCurrent().add(view);
+    void openingTheAdministrationCentreLoadsTheChaptersOnce() {
+        AdministrationView view = openAdministration("administration");
 
         TabSheet tabSheet = findFirst(view, TabSheet.class);
-        tabSheet.setSelectedIndex(1);
-        tabSheet.setSelectedIndex(0);
+        assertEquals("Kapitoly (1)", tabSheet.getTabAt(0).getLabel());
+        assertEquals(List.of("Kosti"), rowNames(view));
+        verify(chapterService, times(1)).readEntities(any());
+        verify(modelService, never()).readEntities(any());
+        verify(quizService, never()).readEntities(any());
+    }
 
-        verify(chapterService, atLeastOnce()).readEntities(any());
+    @Test
+    void openingTheAdministrationCentreWithAQueryLoadsTheChaptersOnce() {
+        AdministrationView view = openAdministration("administration?from=menu");
+
+        assertEquals(List.of("Kosti"), rowNames(view));
+        verify(chapterService, times(1)).readEntities(any());
+    }
+
+    /**
+     * Choosing the menu item while already there reuses the view. The listing is attached by then, so
+     * the router reaches it on its own and nothing may load it a second time.
+     */
+    @Test
+    void navigatingToTheOpenAdministrationCentreReloadsTheChaptersOnce() {
+        AdministrationView view = openAdministration("administration");
+        clearInvocations(chapterService);
+
+        assertSame(view, openAdministration("administration?again"));
+
+        assertEquals(List.of("Kosti"), rowNames(view));
+        verify(chapterService, times(1)).readEntities(any());
+    }
+
+    @Test
+    void returningToTheAdministrationCentreLoadsTheChaptersOnce() {
+        AdministrationView first = openAdministration("administration");
+        navigate("accessibility");
+        clearInvocations(chapterService);
+
+        AdministrationView second = openAdministration("administration");
+
+        assertNotSame(first, second);
+        assertEquals(List.of("Kosti"), rowNames(second));
+        verify(chapterService, times(1)).readEntities(any());
+    }
+
+    @Test
+    void eachOtherTabLoadsOnceWhenSelected() {
+        AdministrationView view = openAdministration("administration");
+        TabSheet tabSheet = findFirst(view, TabSheet.class);
+
+        tabSheet.setSelectedIndex(1);
+        MockVaadin.clientRoundtrip(false);
+        tabSheet.setSelectedIndex(2);
+        MockVaadin.clientRoundtrip(false);
+
+        assertEquals("Modely (1)", tabSheet.getTabAt(1).getLabel());
+        assertEquals("Kvízy (1)", tabSheet.getTabAt(2).getLabel());
+        verify(modelService, times(1)).readEntities(any());
+        verify(quizService, times(1)).readEntities(any());
+        verify(chapterService, times(1)).readEntities(any());
     }
 
     @Test
@@ -168,6 +233,28 @@ class AdministrationViewKaribuTest {
                 .orElseThrow(() -> new AssertionError("The change of the primary action is not announced"));
 
         assertTrue(announcement.getText().contains("Vytvořit kvíz"));
+    }
+
+    private AdministrationView openAdministration(String location) {
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken("teacher", "n/a", "ROLE_TEACHER"));
+        navigate(location);
+        return findFirst(UI.getCurrent(), AdministrationView.class);
+    }
+
+    /** UI.navigate() only asks the browser to navigate; this is what runs once the browser answers. */
+    private void navigate(String location) {
+        UI ui = UI.getCurrent();
+        ui.getInternals().getRouter().navigate(ui, new Location(location), NavigationTrigger.CLIENT_SIDE);
+        MockVaadin.clientRoundtrip(false);
+        MockVaadin.clientRoundtrip(false);
+    }
+
+    private List<String> rowNames(AdministrationView view) {
+        return findAll(view, EntityRow.class).stream()
+                .flatMap(row -> findAll(row, H2.class).stream())
+                .map(H2::getText)
+                .toList();
     }
 
     private ChapterEntity chapter() {

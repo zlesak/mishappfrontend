@@ -73,6 +73,14 @@ První běh našel tři nálezy a všechny byly naše: chybějící popisky u č
 kapitoly a typu otázky (měly jen `setHelperText`, což není přístupné jméno) a kontrast textu ve
 výzvě k přetažení souboru. Opraveno.
 
+**Jediná úprava stránky před měřením** (od Vaadinu 25.3): posuvný obal záložek uvnitř `vaadin-tabs`
+dostal `tabindex="-1"`. Axe ho proto hlásí jako nepovoleného potomka `tablist`
+(`aria-required-children`, administrace a editor kapitoly) a k záložkám za ním se vůbec nedostane.
+Obal je tam vždy, bez ohledu na to, jaké záložky do komponenty vložíme, a klávesnicí se na něj
+nedostane. `e2e/axe.spec.ts` mu atribut před měřením odebere: pravidlo zůstává zapnuté a kontroluje
+skutečné záložky, kdežto výjimka pro nález by skryla i chybu v nich. Až ho Vaadin opraví, úprava se
+má smazat.
+
 ## Rozhodnutí, která zadání nechávalo na zadavateli
 
 **Způsob vykreslení seznamů (kapitola 1).** Zvolena varianta **B — řádky**, tedy výchozí volba
