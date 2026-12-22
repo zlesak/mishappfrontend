@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.springframework.data.annotation.Transient;
+import org.springframework.data.annotation.TypeAlias;
 
 import java.util.List;
 
@@ -24,6 +25,9 @@ import java.util.List;
 @SuperBuilder
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
+// The inherited alias would make this class a second candidate for every stored "Model". Which one a
+// read then picks changes from start to start, and saving the other one is refused until a restart.
+@TypeAlias("ModelUpload")
 public class ModelEntity extends QuickModelEntity {
 
     @Transient
