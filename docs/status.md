@@ -159,6 +159,10 @@ Všech šest vyřešeno, viz [user-testing-findings.md](user-testing-findings.md
 
 ## Rozhodnutí, která si zaslouží zmínku
 
+- **Keycloak 26.8.4 místo 21.1.1 (#63).** Import realmů prošel po přejmenování souborů na
+  `<realm>-realm.json`. Adresa je pevně daná přes `KC_HOSTNAME`, podvržená hlavička `Host` ji nezmění
+  (hlídá test v `e2e/navigation-access.spec.ts`), a brána už nepředává klientem poslané
+  `X-Forwarded-For`.
 - **Souběžné úpravy se neztrácejí (#76).** Kapitola, kvíz i model se ukládají jen tehdy, když jsou
   pořád ve verzi, kterou editor načetl. Verzí je existující časové razítko `updated` (žádné nové pole,
   žádná migrace) a kontrola se zápisem je jedna podmíněná operace v Mongu (`VersionedWrites`), takže
