@@ -1,8 +1,8 @@
 package cz.uhk.zlesak.threejslearningapp.api;
 
 import cz.uhk.zlesak.threejslearningapp.api.contracts.IModelApiClient;
-import cz.uhk.zlesak.threejslearningapp.backend.service.FileStorageService;
 import cz.uhk.zlesak.threejslearningapp.backend.service.ModelBackendService;
+import cz.uhk.zlesak.threejslearningapp.backend.service.ModelFileAccessService;
 import cz.uhk.zlesak.threejslearningapp.common.InputStreamMultipartFile;
 import cz.uhk.zlesak.threejslearningapp.domain.common.FilterParameters;
 import cz.uhk.zlesak.threejslearningapp.domain.common.PageResult;
@@ -26,7 +26,7 @@ import java.util.List;
 public class ModelApiClient implements IModelApiClient {
 
     private final ModelBackendService modelBackendService;
-    private final FileStorageService fileStorageService;
+    private final ModelFileAccessService modelFileAccessService;
 
     @Override
     public QuickModelEntity create(ModelEntity entity) {
@@ -74,13 +74,13 @@ public class ModelApiClient implements IModelApiClient {
 
     @Override
     public InputStreamMultipartFile downloadFile(String fileId) throws IOException {
-        GridFsResource resource = fileStorageService.requireResource(fileId);
+        GridFsResource resource = modelFileAccessService.requireReadable(fileId);
         return new InputStreamMultipartFile(resource.getInputStream(), resource.getFilename(), resource.getFilename());
     }
 
     @Override
     public String fileName(String fileId) {
-        return fileStorageService.requireResource(fileId).getFilename();
+        return modelFileAccessService.requireReadable(fileId).getFilename();
     }
 
     private List<MultipartFile> partsOf(ModelEntity entity) {

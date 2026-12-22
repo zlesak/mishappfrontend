@@ -113,7 +113,7 @@ case "$cmd" in
       # because bind mounts of temp directories are not reliable on every Docker host.
       (cd "$stage" && COPYFILE_DISABLE=1 tar -cf - .) | docker run --rm -i \
         -v "$TOP":/src:ro -v mish-m2:/root/.m2 maven:3.9-eclipse-temurin-21 \
-        bash -c "cp -r /src /w && cd /w && rm -rf node_modules target && tar -xf - -C /w 2>/dev/null; mvn -B test $dtest" >"$log" 2>&1
+        bash -c "mkdir /w && tar -C /src --exclude=./node_modules --exclude=./target --exclude=./.claude/worktrees -cf - . | tar -xf - -C /w && cd /w && tar -xf - -C /w 2>/dev/null; mvn -B test $dtest" >"$log" 2>&1
     else
       copy=$(mktemp -d); cp -R "$TOP/." "$copy"; cp -R "$stage/." "$copy"
       (cd "$copy" && rm -rf target && ./mvnw -B test $dtest) >"$log" 2>&1

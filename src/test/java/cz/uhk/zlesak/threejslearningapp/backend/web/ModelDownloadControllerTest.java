@@ -1,7 +1,7 @@
 package cz.uhk.zlesak.threejslearningapp.backend.web;
 
 import cz.uhk.zlesak.threejslearningapp.backend.BackendException;
-import cz.uhk.zlesak.threejslearningapp.backend.service.FileStorageService;
+import cz.uhk.zlesak.threejslearningapp.backend.service.ModelFileAccessService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -17,13 +17,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ModelDownloadControllerTest {
 
-    private FileStorageService fileStorageService;
+    private ModelFileAccessService modelFileAccessService;
     private ModelDownloadController controller;
 
     @BeforeEach
     void setUp() {
-        fileStorageService = Mockito.mock(FileStorageService.class);
-        controller = new ModelDownloadController(fileStorageService);
+        modelFileAccessService = Mockito.mock(ModelFileAccessService.class);
+        controller = new ModelDownloadController(modelFileAccessService);
     }
 
     @Test
@@ -63,7 +63,7 @@ class ModelDownloadControllerTest {
         assertThatThrownBy(() -> controller.download("../../etc/passwd", new MockHttpServletResponse()))
                 .isInstanceOf(BackendException.Validation.class);
 
-        Mockito.verifyNoInteractions(fileStorageService);
+        Mockito.verifyNoInteractions(modelFileAccessService);
     }
 
     private MockHttpServletResponse download(String filename) throws IOException {
@@ -73,7 +73,7 @@ class ModelDownloadControllerTest {
         Mockito.when(resource.getContentType()).thenReturn("model/gltf-binary");
         Mockito.when(resource.contentLength()).thenReturn((long) content.length);
         Mockito.when(resource.getInputStream()).thenReturn(new ByteArrayInputStream(content));
-        Mockito.when(fileStorageService.requireResource("abc123")).thenReturn(resource);
+        Mockito.when(modelFileAccessService.requireReadable("abc123")).thenReturn(resource);
 
         MockHttpServletResponse response = new MockHttpServletResponse();
         controller.download("abc123", response);
