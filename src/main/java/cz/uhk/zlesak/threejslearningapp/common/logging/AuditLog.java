@@ -16,7 +16,12 @@ import org.springframework.stereotype.Component;
  * correlation id and user id come from {@link LogContext} via MDC, so a single audit line can be
  * expanded into everything else that happened in the same request.
  *
- * <p>Values a user typed are not logged: names of entities are, their content is not.
+ * <p>Values a user typed are not logged: names of entities are, their content is not. A reason is
+ * therefore a short fixed code, never an exception message.
+ *
+ * <p>Services call {@link #success} themselves, and {@link #failure} for an update whose target is
+ * gone; every other refused or failed attempt of an {@link Audited} method is recorded by
+ * {@link AuditedCallInterceptor}.
  */
 @Component
 @RequiredArgsConstructor
@@ -31,7 +36,7 @@ public class AuditLog {
 
     /** What happened to the target. */
     public enum Action {
-        CREATE, UPDATE, DELETE, SUBMIT, DOWNLOAD
+        CREATE, READ, UPDATE, DELETE, SUBMIT, DOWNLOAD
     }
 
     /** How it ended. */
@@ -56,8 +61,8 @@ public class AuditLog {
      *
      * @param action     what was attempted.
      * @param entityType kind of entity.
-     * @param entityId   id of the entity.
-     * @param reason     why it was refused.
+     * @param entityId   id of the entity, {@code null} when it has none yet.
+     * @param reason     fixed code saying why it was refused.
      */
     public void denied(Action action, String entityType, String entityId, String reason) {
         write(action, Outcome.DENIED, entityType, entityId, null, reason);
@@ -68,8 +73,8 @@ public class AuditLog {
      *
      * @param action     what was attempted.
      * @param entityType kind of entity.
-     * @param entityId   id of the entity.
-     * @param reason     what went wrong.
+     * @param entityId   id of the entity, {@code null} when it has none yet.
+     * @param reason     fixed code saying what went wrong.
      */
     public void failure(Action action, String entityType, String entityId, String reason) {
         write(action, Outcome.FAILURE, entityType, entityId, null, reason);

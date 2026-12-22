@@ -32,7 +32,7 @@ public class ModelFileAccessService {
     public GridFsResource requireReadable(String fileId) {
         if (!modelFileLookup.belongsToAModel(fileId)) {
             if (fileStorageService.exists(fileId)) {
-                auditLog.denied(AuditLog.Action.DOWNLOAD, "file", fileId, "not part of any model");
+                auditLog.denied(AuditLog.Action.DOWNLOAD, "file", fileId, "not-in-model");
             }
             throw FileStorageService.notFound(fileId);
         }
