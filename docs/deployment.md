@@ -149,6 +149,13 @@ tehdy, když žádný neexistuje.
       demo uživatelé `alice` a `bart` se známými hesly (odstranit `infra/keycloak/realms/*.json`
       z nasazení nic nestojí a je to druhá pojistka)
 - [ ] V Keycloaku vytvořen vlastní realm a *confidential* klient, jeho secret vyplněn v `.env`
+- [ ] Role se dostanou do ID tokenu: nový realm je posílá jen v access tokenu, který aplikace nečte,
+      takže by učitel po přihlášení neměl žádná práva. **Client scopes → roles → Mappers → realm roles**,
+      zapnout **Add to ID token** (`roles` nemusí být na první stránce seznamu, vyhledejte ho)
+- [ ] Uživatelé v produkčním realmu mají vyplněný e-mail, jméno i příjmení. Komu něco chybí, toho
+      Keycloak při přihlášení nejdřív zastaví na formuláři „Update Account Information“
+- [ ] V realmu `master` založen trvalý správce a dočasný účet z `KEYCLOAK_ADMIN_USER` smazán — Keycloak
+      na něj upozorňuje pruhem nahoře v administraci
 - [ ] V produkčním realmu zapnutá ochrana proti hádání hesel — nový realm ji má **vypnutou**. Hodnoty
       a místo v administraci jsou v části [Ochrana přihlašování](#ochrana-přihlašování-proti-hádání-hesel)
 - [ ] Brána má důvěryhodný certifikát
@@ -165,9 +172,10 @@ a uložte:
 
 | Pole | Hodnota | Význam |
 |---|---|---|
-| **Enabled** | On | Bez toho se neúspěšné pokusy nijak nebrzdí. |
+| **Brute Force Mode** | **Lockout temporarily** | Výchozí **Disabled** pokusy nijak nebrzdí. Obě volby s „permanently“ by komukoli, kdo zná uživatelské jméno, dovolily vyřadit studentovi účet do zásahu správce. |
 | **Max login failures** | 5 | Po kolika chybných heslech se účet zamkne. |
-| **Permanent lockout** | **Off** | Trvalý zámek by komukoli, kdo zná uživatelské jméno, dovolil vyřadit studentovi účet do zásahu správce. |
+| **Maximum Secondary Authentication Failures** | 0 | Ponechat výchozí; týká se druhého faktoru, který aplikace nepoužívá. |
+| **Strategy to increase wait time** | Multiple | Ponechat výchozí; zámek roste po násobcích pěti chyb. |
 | **Wait increment** | 1 minuta | Délka prvního zámku; s každými dalšími pěti chybami o minutu roste. |
 | **Max wait** | 15 minut | Delší zámek nenastane. |
 | **Failure reset time** | 12 hodin | Po této době bez další chyby se počítadlo vynuluje. |
@@ -190,11 +198,11 @@ se ale po jeho vypršení dostane dovnitř bez správce.
 
 Obvykle stačí minutu počkat (po opakovaných chybách až 15 minut). Hned to jde v administraci Keycloaku ve správném realmu:
 
-- **Jeden účet:** **Users** (zamčený má ve sloupci Status „Temporarily locked“) → klepnout na jméno →
-  vypnout přepínač **Temporarily locked**. Platí okamžitě, **Save už nemačkejte**.
-- **Všechny účty:** **Users** → nabídka se třemi tečkami vedle **Add user** → **Unlock all users**.
+- **Jeden účet:** **Users** (zamčený má u jména štítek „Temporarily locked“) → klepnout na jméno →
+  vypnout přepínač **Temporarily locked**. Platí okamžitě, bez **Save**.
+- **Všechny účty:** **Users** → nabídka se třemi tečkami vedle **Add user** → **Unlock all users** →
+  potvrdit **Unlock**.
 
-> Pozor na **Save** v detailu zamčeného účtu. Keycloak 21.1.1 tam po dobu zámku ukazuje účet jako
-> „Disabled“ a uložením ho opravdu a natrvalo zakáže. Uživatel pak při správném hesle vidí „Account is disabled,
-> contact your administrator.“ a zámek už s tím nesouvisí — účet je potřeba znovu povolit přepínačem
-> **Enabled** vpravo nahoře.
+> **Save** v detailu zamčeného účtu zámek také zruší, i když jste chtěli změnit jen něco jiného. Hláška
+> „Account is disabled, contact your administrator.“ se zámkem nesouvisí: účet někdo zakázal a povolí se
+> přepínačem **Enabled** vpravo nahoře.

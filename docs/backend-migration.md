@@ -138,7 +138,7 @@ databází.
 
 1. Opravit úklid 3D scény (nález 4 v [user-testing-findings.md](user-testing-findings.md)).
 2. Provést sezení s uživateli podle [user-testing-plan.md](user-testing-plan.md).
-3. Zvážit upgrade Keycloaku z 21.1.1 (ponechán kvůli kompatibilitě importu realmu).
+3. ~~Zvážit upgrade Keycloaku z 21.1.1~~ — hotovo (#63), běží 26.8.4 a oba realmy se importují.
 4. Před ostrým provozem projít kontrolní seznam v [deployment.md](deployment.md).
 
 Původní data z běžícího nasazení nejsou s novým schématem přímo kompatibilní (kapitoly nesou
