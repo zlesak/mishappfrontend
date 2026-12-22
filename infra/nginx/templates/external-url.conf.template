@@ -1,0 +1,5 @@
+# The nginx image fills this in from the container's environment on every start and writes it to
+# /etc/nginx/conf.d/external-url.conf, where nginx.conf includes it. A map is how nginx spells a constant.
+map "" $external_base_url {
+    default "${EXTERNAL_BASE_URL}";
+}

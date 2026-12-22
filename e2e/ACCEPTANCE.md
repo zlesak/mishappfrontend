@@ -32,6 +32,8 @@ je chování pokryté JUnit nebo Karibu testem, je třída uvedená — to jsou 
   databázi; výchozí model, kapitolu a kvíz zakládá projekt `setup` (`fixtures.setup.ts`).
 - Spuštění: `npx playwright test --project=e2e` (v bug-team prostředí `bt e2e`). Na macOS je potřeba
   `E2E_CHANNEL=chromium`, jinak 3D scéna nemá WebGL.
+- Test přesměrování z HTTP na HTTPS potřebuje znát port HTTP. Na standardních portech si ho odvodí, jinak
+  ho zadejte v `E2E_HTTP_URL` (třeba `http://localhost:8080`; `bt e2e` to dělá sám), bez něj se přeskočí.
 - `quiz-timer.spec.ts` čeká skutečné dvě minuty limitu; nic nemanipuluje s hodinami.
 
 ## Známá omezení scénářů
@@ -294,7 +296,7 @@ je chování pokryté JUnit nebo Karibu testem, je třída uvedená — to jsou 
 | AUTH-015 | Výpis výsledků nenese rozpis po otázkách a lze ho omezit na jeden kvíz. | platí | `relations` „teacher writes the quiz, student takes it“ (detail kvízu vypíše jen pokusy o tento kvíz, jen součty, žádné „Otázka N:“); `public-routes` |
 | AUTH-016 | Učitelské obrazovky (tvorba kapitoly, modelu, kvízu) jsou jen pro roli teacher; administrační centrum se ruší … | změna ve v1 | Společná část (učitelské obrazovky jen pro učitele, student dostane „Přístup odepřen“): `student-no-teacher-routes`, `auth-role-guard`, `navigation-access` „AUTH-008, AUTH-016 …“; zrušení `/administration` a návod na stránce 403 jsou změna ve v1 |
 | AUTH-017 | Ostatní routy aplikace (/chapters, /chapter/{id}, /models, /model/{id}, /quizes, /quiz/{id}, /playQuiz/{id}, /… | platí | `navigation-access` „AUTH-017, AUTH-018 …“; `student-access`; `public-routes` |
-| AUTH-018 | Nepřihlášený na chráněné routě je přesměrován na přihlášení. | platí | `navigation-access` „AUTH-017, AUTH-018 …“; `auth-role-guard` |
+| AUTH-018 | Nepřihlášený na chráněné routě je přesměrován na přihlášení. | platí | `navigation-access` „AUTH-017, AUTH-018 …“; `auth-role-guard`; cíl přesměrování je vždy nastavená adresa: `navigation-access` „a forged address does not steer …“ (HTTP) |
 | AUTH-019 | Bez přihlášení jsou dostupné jen /img/**, /skybox/**, /custom-logout a /actuator/health; /api/** (stahování mo… | platí | `navigation-access` „AUTH-019 …“ (HTTP) |
 | AUTH-020 | Odhlášení (GET i POST, i opakovaně) zruší session a přesměruje na odhlášení v Keycloaku s id_token_hint a post… | platí | `navigation-access` „AUTH-020 …“ (session aplikace zrušena, přesměrování s `id_token_hint` a `post_logout_redirect_uri`); konec SSO v Keycloaku záleží na konfiguraci realmu |
 | AUTH-021 | Oprávnění se kontroluje před validací: role → existence → podmínka matice → tvar a doménová pravidla → podmíně… | změna ve v1 | **ne** — Změna ve v1; pořadí kontrol není z UI pozorovatelné. Neověřuje se. |

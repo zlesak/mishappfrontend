@@ -19,6 +19,7 @@ Server pak nasazuje **hotový image**, nikoli zdrojový kód:
 
 ```bash
 docker compose -f infra/docker-compose.yml pull app && docker compose -f infra/docker-compose.yml up -d
+docker compose -f infra/docker-compose.yml restart gateway
 ```
 
 Aby `app` používal image z registru místo lokálního buildu, přidejte na server soubor
@@ -40,6 +41,9 @@ Tady jsou tři reálné možnosti, seřazené podle toho, jak dobře se hodí pr
 | **Pull na straně serveru** (doporučeno) | Na serveru běží [Watchtower](https://containrrr.dev/watchtower/) nebo cron, který jednou za čas zkusí `docker compose pull && up -d` | Server je za NATem nebo doma — nepotřebuje veřejnou IP ani otevřený port |
 | **SSH deploy z Actions** | Workflow se přes SSH připojí na server a spustí `pull && up -d` | Server má veřejnou adresu a můžete do GitHubu uložit SSH klíč |
 | **Self-hosted runner** | Na serveru běží GitHub Actions runner, který nasazení provede lokálně | Chcete v Actions vidět i log nasazení a nevadí vám runner navíc |
+
+Ať nasazení spouští cokoli, po výměně kontejneru aplikace musí následovat `docker compose restart gateway`,
+jinak brána vrací 502. Watchtower to sám neudělá.
 
 Pro Raspberry Pi doma je jednoznačně nejjednodušší **první varianta**: nic se nemusí zvenku
 otevírat.
@@ -112,7 +116,31 @@ docker compose up -d --build
 ```
 
 Do `.env` nastavte `EXTERNAL_BASE_URL` na adresu, pod kterou budete Pi otevírat — buď hostname
-v lokální síti (`https://mish.local`), nebo veřejnou doménu.
+v lokální síti (`https://mish.local`), nebo veřejnou doménu. Pokud `HTTPS_PORT` není 443, patří do
+adresy i port (`https://mish.local:8443`).
+
+Platí jen tvar `https://jméno` nebo `https://jméno:port`, bez cesty a bez lomítka na konci; místo jména
+může být IP adresa (IPv6 v hranatých závorkách). Jméno s diakritikou zapište v ASCII podobě (`xn--…`). S jinou hodnotou vede přesměrování na `misconfigured.invalid`.
+
+Brána odpoví i pod jiným jménem nebo IP adresou, ale přesměrovává vždy jen na `EXTERNAL_BASE_URL`, i z HTTP
+na HTTPS.
+
+Při změně adresy ji povolte i v Keycloaku u klienta aplikace (*Valid redirect URIs*, *Valid post logout redirect URIs*),
+jinak přihlášení skončí chybou `Invalid parameter: redirect_uri`.
+
+### Změna nastavení a nová verze
+
+Po změně `.env` spusťte `docker compose up -d` a potom `docker compose restart gateway`. Po stažení nové verze (`git pull`) spusťte
+
+```bash
+docker compose up -d --build
+docker compose restart gateway
+```
+
+S hotovým image použijte místo prvního řádku `docker compose pull app && docker compose up -d`.
+
+Potřeba jsou oba kroky. Samotný `restart` nechá starý kontejner s původním nastavením a brána pak nemusí
+naběhnout. Samotné `up` nepozná změněný `nginx.conf` a po výměně kontejneru aplikace by brána vracela 502.
 
 ### Na co si dát pozor
 
@@ -143,6 +171,8 @@ tehdy, když žádný neexistuje.
 ## Kontrolní seznam před ostrým během
 
 - [ ] `.env` vychází z `.env.production.example` a nemá jedinou prázdnou hodnotu
+- [ ] `EXTERNAL_BASE_URL` je přesně adresa, kterou uživatelé otevírají, včetně `https://` a případného portu, bez lomítka na konci.
+      Brána na jinou adresu nepřesměruje
 - [ ] `KEYCLOAK_COMMAND` začíná na `start`, nikoli `start-dev` — dev režim vypíná kontroly, které
       produkce potřebuje, a Keycloak jej pro ostrý provoz nepodporuje
 - [ ] `KEYCLOAK_COMMAND` neobsahuje `--import-realm`, jinak by se do čerstvého Keycloaku naimportovali

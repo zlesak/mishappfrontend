@@ -12,7 +12,7 @@ a následné úpravy UI.
 |---|---|---|---|
 | Java (JUnit, Mockito, Karibu) | `src/test/java` | 940 | před posledními úpravami CSS a textů |
 | TypeScript (Vitest) | `src/main/frontend/js/**/*.test.ts` | 78 | ano |
-| E2E (Playwright, projekt `e2e`) | `e2e/*.spec.ts` | 78 (pokrytí katalogu pravidel: `e2e/ACCEPTANCE.md`) | ano |
+| E2E (Playwright, projekt `e2e`) | `e2e/*.spec.ts` | 82 (pokrytí katalogu pravidel: `e2e/ACCEPTANCE.md`) | ano |
 | Přístupnost (axe, projekt `a11y`) | `e2e/axe.spec.ts` | 10 rout × 2 režimy | ano |
 | Použitelnost (projekt `usability`) | `e2e/usability.spec.ts` | 8 úloh | ano |
 | Výkon 3D scény (projekt `perf`) | `e2e/*perf*.spec.ts` | 5 | ano |
@@ -160,9 +160,14 @@ Všech šest vyřešeno, viz [user-testing-findings.md](user-testing-findings.md
 ## Rozhodnutí, která si zaslouží zmínku
 
 - **Keycloak 26.8.4 místo 21.1.1 (#63).** Import realmů prošel po přejmenování souborů na
-  `<realm>-realm.json`. Adresa je pevně daná přes `KC_HOSTNAME`, podvržená hlavička `Host` ji nezmění
-  (hlídá test v `e2e/navigation-access.spec.ts`), a brána už nepředává klientem poslané
+  `<realm>-realm.json`. Adresa je pevně daná přes `KC_HOSTNAME` (nastavení hlídá
+  `e2e/gateway-config.test.ts`). Že ji podvržená hlavička `Host` nezmění na celém stacku, tedy i s bránou,
+  ověřuje `e2e/navigation-access.spec.ts`. Brána už nepředává klientem poslané
   `X-Forwarded-For`.
+- **Brána přesměrovává jen na `EXTERNAL_BASE_URL` (#127).** Aplikaci i Keycloaku posílá ze všech cest stejnou sadu
+  hlaviček s nastavenou adresou a klientovy hlavičky o adrese nahrazuje nebo zahazuje. Požadavky na jiné
+  jméno neodmítá, jen z něj žádnou adresu neskládá. Přesměrování hlídá `e2e/navigation-access.spec.ts`,
+  seznam hlaviček a tvar adresy `e2e/gateway-config.test.ts`.
 - **Souběžné úpravy se neztrácejí (#76).** Kapitola, kvíz i model se ukládají jen tehdy, když jsou
   pořád ve verzi, kterou editor načetl. Verzí je existující časové razítko `updated` (žádné nové pole,
   žádná migrace) a kontrola se zápisem je jedna podmíněná operace v Mongu (`VersionedWrites`), takže

@@ -76,10 +76,33 @@ against the wrong database.
 Keycloak is told its full public URL explicitly (`KC_HOSTNAME`) and keeps
 `KC_HOSTNAME_BACKCHANNEL_DYNAMIC` off, so the issuer, the login redirect and the token endpoint it
 advertises cannot be steered by a forged `Host` header. It trusts the `X-Forwarded-*` headers
-(`KC_PROXY_HEADERS`) because the gateway replaces whatever the client sent in them; if you put another
+(`KC_PROXY_HEADERS`) because the gateway replaces or drops whatever the client sent in them; if you put another
 proxy in front of the gateway, its address would be logged as every user's, so tell nginx to take the real one
 from that proxy (`set_real_ip_from` and `real_ip_header`). TLS is terminated at the gateway, which is why Keycloak itself
 serves plain HTTP on the internal network.
+
+The gateway answers to any hostname, but redirects only to `EXTERNAL_BASE_URL`, and that is also the address
+it reports to the application and Keycloak. The value must therefore be exactly what the browser uses,
+including the port if `HTTPS_PORT` is not 443 (`https://localhost:8443`). Only `https://host` and
+`https://host:port` are accepted, without a path or a trailing slash; the host may be an IP address
+(IPv6 in brackets). With any other value redirects lead to `misconfigured.invalid`.
+
+An internationalised hostname has to be written in its ASCII form (`xn--…`).
+
+After changing `.env`, run `docker compose up -d` and then `docker compose restart gateway`. After pulling a new version, run
+
+```bash
+docker compose up -d --build
+docker compose restart gateway
+```
+
+or, with a prebuilt image, `docker compose pull app && docker compose up -d` in place of the first line. Both
+steps are needed. `restart` alone keeps the old container with its old settings and mounts, and the gateway may
+then not start. `up` alone does not notice a changed `nginx.conf`, and a gateway that was not restarted after the
+app was recreated answers 502.
+
+A header meant for the services behind the gateway belongs to the shared list in `nginx/nginx.conf`, never
+to a single `location`: nginx would then stop sending the shared ones there.
 
 The application container runs as an unprivileged user (`mish`, uid 1001), not as root.
 
@@ -100,7 +123,7 @@ The end-to-end tests and the production deployment use a real hostname. To match
 to your hosts file, then set `EXTERNAL_BASE_URL=https://mish` and `EXTERNAL_HOSTNAME=mish` in `.env`
 and restart with `docker compose up -d`.
 
-The gateway also answers to `mish` **inside** the Docker network. That matters because Keycloak
+The gateway also answers to `mish` **inside** the Docker network, whatever `EXTERNAL_BASE_URL` says. That matters because Keycloak
 issues tokens under the browser-facing URL, and the application has to reach the same host.
 
 ## Common tasks
