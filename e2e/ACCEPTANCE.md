@@ -30,10 +30,10 @@ je chování pokryté JUnit nebo Karibu testem, je třída uvedená — to jsou 
   když se po přepisu UI změní popisek, mění se tam, ne v testech.
 - Každá entita má jedinečný název (`uniqueName`), testy si data zakládají samy a běží proti prázdné
   databázi; výchozí model, kapitolu a kvíz zakládá projekt `setup` (`fixtures.setup.ts`).
-- Spuštění: `npx playwright test --project=e2e` (v bug-team prostředí `bt e2e`). Na macOS je potřeba
+- Spuštění: `npx playwright test --project=e2e`. Na macOS je potřeba
   `E2E_CHANNEL=chromium`, jinak 3D scéna nemá WebGL.
 - Test přesměrování z HTTP na HTTPS potřebuje znát port HTTP. Na standardních portech si ho odvodí, jinak
-  ho zadejte v `E2E_HTTP_URL` (třeba `http://localhost:8080`; `bt e2e` to dělá sám), bez něj se přeskočí.
+  ho zadejte v `E2E_HTTP_URL` (třeba `http://localhost:8080`), bez něj se přeskočí.
 - `quiz-timer.spec.ts` čeká skutečné dvě minuty limitu; nic nemanipuluje s hodinami.
 
 ## Známá omezení scénářů
