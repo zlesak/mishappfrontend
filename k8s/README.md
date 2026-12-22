@@ -25,6 +25,11 @@ MongoDB a Keycloak manifesty tu nejsou schválně: obojí je stavová služba, k
 provozovat operátorem (MongoDB Community Operator, Keycloak Operator) nebo jako spravovanou službu,
 než ji sem opsat jako `StatefulSet`, který nikdo neudržuje.
 
+Ingress pouští z Keycloaku jen realm `mish` a soubory jeho stránek; při jiném `KEYCLOAK_REALM` upravte cestu
+i v `k8s/app.yaml`. Administrace veřejná není: otevřete ji přes `kubectl -n mish port-forward svc/mish-keycloak 8180:80`
+na <http://localhost:8180/auth/admin/>. Keycloak k tomu potřebuje `KC_HOSTNAME_ADMIN=http://localhost:8180/auth` a stejnou
+adresu jako *Frontend URL* realmu `master`, viz [../docs/deployment.md](../docs/deployment.md#administrace-keycloaku-přes-ssh-tunel).
+
 ## Na čem škálování stojí
 
 **Sezení drží každá instance sama.** Vaadin je serverový framework: stav obrazovky žije v session

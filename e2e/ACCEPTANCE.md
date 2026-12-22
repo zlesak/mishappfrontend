@@ -30,10 +30,10 @@ je chování pokryté JUnit nebo Karibu testem, je třída uvedená — to jsou 
   když se po přepisu UI změní popisek, mění se tam, ne v testech.
 - Každá entita má jedinečný název (`uniqueName`), testy si data zakládají samy a běží proti prázdné
   databázi; výchozí model, kapitolu a kvíz zakládá projekt `setup` (`fixtures.setup.ts`).
-- Spuštění: `npx playwright test --project=e2e` (v bug-team prostředí `bt e2e`). Na macOS je potřeba
+- Spuštění: `npx playwright test --project=e2e`. Na macOS je potřeba
   `E2E_CHANNEL=chromium`, jinak 3D scéna nemá WebGL.
 - Test přesměrování z HTTP na HTTPS potřebuje znát port HTTP. Na standardních portech si ho odvodí, jinak
-  ho zadejte v `E2E_HTTP_URL` (třeba `http://localhost:8080`; `bt e2e` to dělá sám), bez něj se přeskočí.
+  ho zadejte v `E2E_HTTP_URL` (třeba `http://localhost:8080`), bez něj se přeskočí.
 - `quiz-timer.spec.ts` čeká skutečné dvě minuty limitu; nic nemanipuluje s hodinami.
 
 ## Známá omezení scénářů
@@ -47,6 +47,9 @@ je chování pokryté JUnit nebo Karibu testem, je třída uvedená — to jsou 
 - **Odhlášení na QA stacku (8443)**: Keycloak odmítne `post_logout_redirect_uri=https://localhost:8443`
   (není v redirect URI realmu), takže SSO session v Keycloaku zůstane. AUTH-020 proto ověřuje stranu
   aplikace (zrušená session, správné přesměrování), ne to, že Keycloak znovu chce heslo.
+- **Co brána pouští z Keycloaku** (`keycloak-access`, #124) není pravidlo katalogu, ale vlastnost nasazení. Test
+  administrace potřebuje `E2E_KEYCLOAK_ADMIN_URL` a na stacku předem spuštěný `infra/keycloak/admin-console.sh`; `bt`
+  i CI obojí zařídí, jinak se přeskočí.
 - **SRC-015** bere den v časové zóně prohlížeče, a to ve chvíli, kdy se kapitoly zakládají (první test
   skupiny), ne až když SRC-015 běží – půlnoc mezi tím už výsledek nezmění (#108). Pokud zakládání
   kapitol samo přejde přes půlnoc, okno má dva dny (den před a den po).

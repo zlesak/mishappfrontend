@@ -175,7 +175,16 @@ spec:
     - host: mish.example.org
       http:
         paths:
-          - path: /auth
+          # Only the application's realm (KEYCLOAK_REALM in mish-config) and the files of its pages. The
+          # administration is not public; see README.md for the way to it.
+          - path: /auth/realms/mish
+            pathType: Prefix
+            backend:
+              service:
+                name: mish-keycloak
+                port:
+                  number: 80
+          - path: /auth/resources
             pathType: Prefix
             backend:
               service:
