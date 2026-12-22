@@ -5,6 +5,7 @@ import cz.uhk.zlesak.threejslearningapp.backend.persistence.ListingQueries;
 import cz.uhk.zlesak.threejslearningapp.backend.persistence.MongoCollections;
 import cz.uhk.zlesak.threejslearningapp.backend.persistence.QuizResultRepository;
 import cz.uhk.zlesak.threejslearningapp.common.logging.AuditLog;
+import cz.uhk.zlesak.threejslearningapp.common.logging.Audited;
 import cz.uhk.zlesak.threejslearningapp.domain.common.FilterParameters;
 import cz.uhk.zlesak.threejslearningapp.domain.common.PageResult;
 import cz.uhk.zlesak.threejslearningapp.domain.quiz.QuickQuizResult;
@@ -41,9 +42,12 @@ public class QuizResultBackendService {
     /**
      * Grades and stores a submitted quiz.
      *
+     * <p>An attempt that does not succeed is audited against the quiz: there is no result to name.
+     *
      * @param submission the student's answers.
      * @return the stored result.
      */
+    @Audited(action = AuditLog.Action.SUBMIT, entityType = "quiz")
     public QuizValidationResult submit(QuizSubmissionRequest submission) {
         if (submission == null || submission.getQuizId() == null || submission.getQuizId().isBlank()) {
             throw new BackendException.Validation("Odevzdání kvízu neobsahuje ID kvízu.");
@@ -100,6 +104,7 @@ public class QuizResultBackendService {
      * @throws BackendException.NotFound  when no such result exists.
      * @throws BackendException.Forbidden when the result belongs to another student.
      */
+    @Audited(action = AuditLog.Action.READ, entityType = "quizResult")
     public QuizValidationResult require(String resultId) {
         if (resultId == null || resultId.isBlank()) {
             throw new BackendException.Validation("ID výsledku nesmí být prázdné.");
