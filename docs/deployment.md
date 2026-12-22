@@ -143,11 +143,11 @@ docker compose restart gateway
 
 S hotovým image použijte místo prvního řádku `docker compose pull app && docker compose up -d`.
 
-Po změně `KEYCLOAK_ADMIN_PORT` a po přechodu z verze, která skript `infra/keycloak/admin-console.sh` ještě neměla, spusťte
-i ten, viz [Administrace Keycloaku](#administrace-keycloaku-přes-ssh-tunel). Jinak se do ní nepřihlásíte; aplikace samotná poběží.
-
 Potřeba jsou oba kroky. Samotný `restart` nechá starý kontejner s původním nastavením a brána pak nemusí
 naběhnout. Samotné `up` nepozná změněný `nginx.conf` a po výměně kontejneru aplikace by brána vracela 502.
+
+Po změně `KEYCLOAK_ADMIN_PORT` a po přechodu z verze, která skript `infra/keycloak/admin-console.sh` ještě neměla, spusťte
+i ten, viz [Administrace Keycloaku](#administrace-keycloaku-přes-ssh-tunel). Jinak se do ní nepřihlásíte; aplikace samotná poběží.
 
 ### Na co si dát pozor
 
@@ -270,7 +270,8 @@ Založte si i druhého správce s vlastním telefonem nebo si při nastavení ul
 
 ### Když se správce nemůže přihlásit
 
-Po ztrátě telefonu nebo hesla založte na serveru v adresáři `infra` dočasného správce:
+Po ztrátě telefonu nebo hesla založte na serveru dočasného správce. Od prvního příkazu, než Keycloak znovu naběhne, se
+nikdo nepřihlásí ani do aplikace; data zůstanou. Příkazy zadávejte v adresáři `infra` **po jednom**, druhý se ptá na heslo nového účtu:
 
 ```bash
 docker compose stop keycloak
@@ -278,8 +279,6 @@ docker compose run --rm keycloak bootstrap-admin user --username obnova
 docker compose start keycloak
 docker compose restart gateway
 ```
-
-Druhý příkaz se zeptá na heslo nového účtu. Než Keycloak znovu naběhne, nejde se přihlásit ani do aplikace. Data zůstanou.
 
 Přes tunel se pak přihlaste jako `obnova`. V realmu `master` otevřete **Users** → svůj účet → **Credentials** a u **Otp** zvolte
 v nabídce se třemi tečkami **Delete**, případně nastavte nové heslo přes **Reset password**. Přihlaste se svým účtem, účet
