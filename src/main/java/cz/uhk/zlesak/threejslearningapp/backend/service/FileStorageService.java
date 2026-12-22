@@ -30,12 +30,6 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class FileStorageService {
 
-    /**
-     * Deepest file hierarchy accepted on upload. The real structure is model to texture to CSV, so
-     * anything deeper is a malformed descriptor rather than legitimate nesting.
-     */
-    private static final int MAX_DEPTH = 8;
-
     private final BinaryFileStore binaryFileStore;
 
     /**
@@ -58,7 +52,7 @@ public class FileStorageService {
         if (metadata == null) {
             throw new BackendException.Validation("Popis nahrávaného souboru chybí.");
         }
-        if (depth > MAX_DEPTH) {
+        if (depth > ModelFileEntity.MAX_DEPTH) {
             throw new BackendException.Validation("Struktura nahrávaných souborů je příliš zanořená.");
         }
 
@@ -125,9 +119,14 @@ public class FileStorageService {
     public GridFsResource requireResource(String fileId) {
         GridFsResource resource = binaryFileStore.find(fileId);
         if (resource == null) {
-            throw new BackendException.NotFound("Soubor s ID " + fileId + " nebyl nalezen.");
+            throw notFound(fileId);
         }
         return resource;
+    }
+
+    /** The one answer for a file that is missing and for one that may not be read. */
+    static BackendException.NotFound notFound(String fileId) {
+        return new BackendException.NotFound("Soubor s ID " + fileId + " nebyl nalezen.");
     }
 
     /**

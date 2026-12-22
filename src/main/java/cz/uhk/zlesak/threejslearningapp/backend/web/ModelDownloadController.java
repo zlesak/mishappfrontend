@@ -1,7 +1,7 @@
 package cz.uhk.zlesak.threejslearningapp.backend.web;
 
 import cz.uhk.zlesak.threejslearningapp.backend.BackendException;
-import cz.uhk.zlesak.threejslearningapp.backend.service.FileStorageService;
+import cz.uhk.zlesak.threejslearningapp.backend.service.ModelFileAccessService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.mongodb.gridfs.GridFsResource;
@@ -30,7 +30,7 @@ import java.nio.charset.StandardCharsets;
 @RequiredArgsConstructor
 public class ModelDownloadController {
 
-    private final FileStorageService fileStorageService;
+    private final ModelFileAccessService modelFileAccessService;
 
     /**
      * Streams one stored file to the browser.
@@ -45,7 +45,7 @@ public class ModelDownloadController {
             throw new BackendException.Validation("Neplatné ID souboru.");
         }
 
-        GridFsResource resource = fileStorageService.requireResource(fileId);
+        GridFsResource resource = modelFileAccessService.requireReadable(fileId);
 
         response.setContentType(resource.getContentType() != null
                 ? resource.getContentType()
@@ -79,7 +79,8 @@ public class ModelDownloadController {
     }
 
     /**
-     * Reports a missing file as 404 rather than letting it surface as a server error.
+     * Reports a missing file as 404 rather than letting it surface as a server error. A file the
+     * caller may not read arrives here as the same exception, so the two answers cannot differ.
      *
      * @param exception the failure.
      * @return the message to show.
