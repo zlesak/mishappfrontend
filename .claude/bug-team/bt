@@ -188,7 +188,7 @@ case "$cmd" in
   e2e)
     [ -d "$LOCK" ] || die "no QA stack — bt qa-up <tag> first"
     [ $# -gt 0 ] || set -- --project=e2e
-    cd "$TOP" && E2E_BASE_URL="$QA_URL" npx playwright test "$@"
+    cd "$TOP" && E2E_BASE_URL="$QA_URL" E2E_HTTP_URL="http://localhost:$BT_QA_HTTP_PORT" npx playwright test "$@"
     ;;
 
   node)
