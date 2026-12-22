@@ -61,6 +61,9 @@ repository.
 npm run test
 ```
 
+jsdom stays on 29.x while the tests run on Node 20 (`.github/workflows/vitest.yml`): jsdom 30 and newer need
+Node 22.22.2+, 24.15+ or 26+. Raise the Node version first, then jsdom.
+
 ### E2E tests (Playwright)
 
 ```bash
