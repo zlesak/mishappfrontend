@@ -34,10 +34,12 @@ class ModelDownloadControllerTest {
 
         String header = response.getHeader(HttpHeaders.CONTENT_DISPOSITION);
         assertThat(header).startsWith("attachment;");
-        // Exactly one quoted string: the two quotes are the ones delimiting the filename, so the
-        // name's own quote did not end it early and smuggle "download" in as a parameter.
-        assertThat(header.chars().filter(character -> character == '"').count()).isEqualTo(2);
-        assertThat(header).doesNotContain("\"; download");
+        // Read the header the way a browser does: a backslash escapes the character after it. What is
+        // left must be exactly one quoted string, so the name's own quote did not end it early and
+        // smuggle "download" in as a parameter.
+        String unescaped = header.replaceAll("\\\\.", "");
+        assertThat(unescaped.chars().filter(character -> character == '"').count()).isEqualTo(2);
+        assertThat(unescaped).doesNotContain("\"; download");
     }
 
     @Test
