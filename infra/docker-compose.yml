@@ -40,38 +40,52 @@ services:
   # afterwards Keycloak's own database is the source of truth.
   #
   # The start command comes from .env and has no default. Development uses `start-dev` together with
-  # --import-realm; production must use `start`, which keeps the hostname and health checks that
-  # start-dev switches off, and which leaves the demo realms unimported.
+  # --import-realm; production must use `start`, which refuses to run without a fixed
+  # hostname (start-dev does not), and which leaves the demo realms unimported.
   keycloak:
-    image: quay.io/keycloak/keycloak:21.1.1
+    image: quay.io/keycloak/keycloak:26.8.4
     restart: unless-stopped
     command: ${KEYCLOAK_COMMAND:?set KEYCLOAK_COMMAND in .env}
     environment:
-      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN_USER:?set KEYCLOAK_ADMIN_USER in .env}
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+      # Only read while the master realm does not exist yet; changing them later changes nothing.
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?set KEYCLOAK_ADMIN_USER in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
       KC_DB: postgres
       KC_DB_URL_HOST: keycloak-db
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+      # The gateway terminates TLS and overwrites the X-Forwarded-* headers (nginx/nginx.conf).
+      # Without this Keycloak takes every request for plain HTTP from the gateway: the login cookies
+      # lose their Secure flag and the event log shows the gateway's address for everyone.
+      KC_PROXY_HEADERS: xforwarded
       # Keycloak sits behind the gateway, so it must advertise the browser-facing URL, not its own.
-      KC_PROXY: edge
-      KC_HOSTNAME_URL: ${EXTERNAL_BASE_URL:?set EXTERNAL_BASE_URL in .env}/auth
-      KC_HOSTNAME_ADMIN_URL: ${EXTERNAL_BASE_URL}/auth
-      # The public URL above is fixed, so refuse to derive any advertised URL from request headers:
-      # a forged Host header must not steer the issuer, the login redirect or — via the discovery
-      # document — the endpoint a client posts its authorization code and secret to.
-      # Both settings only govern the URLs Keycloak advertises. The application does not read the
-      # discovery document; it is configured to reach Keycloak in-network on http://keycloak:8080,
-      # and that keeps working.
-      KC_HOSTNAME_STRICT: "true"
-      KC_HOSTNAME_STRICT_BACKCHANNEL: "true"
+      # It has to be the full URL, scheme and path included: any part left out (even just the port)
+      # is taken from the request, and a forged Host header must not steer the issuer, the login
+      # redirect or — via the discovery document — the endpoint a client posts its authorization
+      # code and secret to.
+      KC_HOSTNAME: ${EXTERNAL_BASE_URL:?set EXTERNAL_BASE_URL in .env}/auth
+      # Same reason: `true` would derive the token, JWKS and userinfo endpoints in the discovery
+      # document from the request. The application does not need that, because it does not read the
+      # document; it is configured to reach Keycloak in-network on http://keycloak:8080/auth.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "false"
     volumes:
       - ./keycloak/realms:/opt/keycloak/data/import:ro
     depends_on:
       keycloak-db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      # An open port is not enough: with health checks on, Keycloak opens it before it has finished
+      # initialising its database. The endpoint is on the management port, which the gateway does
+      # not forward. The image has bash but neither curl nor wget.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /auth/health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '^HTTP/1.1 200' <&3
       interval: 10s
       timeout: 5s
       retries: 30

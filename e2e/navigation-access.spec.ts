@@ -52,6 +52,22 @@ test('AUTH-019: only health and sign-out answer without a session; model files d
   await anonymous.dispose();
 });
 
+test('a forged Host header does not steer the addresses Keycloak advertises', async ({playwright, baseURL}) => {
+  // Whoever controls these addresses receives the authorization code and the client secret. They are
+  // fixed by KC_HOSTNAME and KC_HOSTNAME_BACKCHANNEL_DYNAMIC in infra/docker-compose.yml.
+  const anonymous = await playwright.request.newContext({baseURL, ignoreHTTPSErrors: true});
+  const response = await anonymous.get('/auth/realms/mock-realm/.well-known/openid-configuration', {
+    headers: {Host: 'evil.example', 'X-Forwarded-Host': 'evil.example'},
+  });
+  expect(response.status()).toBe(200);
+  const discovery = await response.json();
+  const keycloak = new URL('/auth/', baseURL).href;
+  for (const key of ['issuer', 'authorization_endpoint', 'token_endpoint', 'jwks_uri', 'userinfo_endpoint']) {
+    expect(discovery[key].slice(0, keycloak.length), key).toBe(keycloak);
+  }
+  await anonymous.dispose();
+});
+
 test('AUTH-020: signing out ends the application session and hands over to Keycloak sign-out', async ({page}) => {
   await loginAsStudent(page);
   const logoutRedirect = page.waitForRequest((request) => request.url().includes('/protocol/openid-connect/logout'));

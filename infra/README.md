@@ -24,6 +24,24 @@ the same "Invalid username or password." How to unlock it is in
 [docs/deployment.md](../docs/deployment.md#ochrana-přihlašování-proti-hádání-hesel). The realm is
 imported on first start only, so a stack created earlier keeps its old settings.
 
+The import files must be named `<realm>-realm.json` (hence `mock-realm-realm.json`), otherwise Keycloak
+refuses to start. Leave `keycloakVersion` in `mock-realm-realm.json` at the version the file was exported
+from: Keycloak uses it to decide what to add during import, such as the `basic` scope that puts `sub`
+into access tokens.
+
+### Keycloak data from an older version
+
+Keycloak upgrades its own database on start, and a stack last run with 21.1.1 comes up on 26.8.4 with its
+realms and users intact. There is no way back to the older version afterwards. To start clean instead, and
+pick up the current realm files, drop just the Keycloak database (accounts and settings made in the admin
+console are lost; chapters and models stay, but their authors are tied to the old accounts):
+
+```bash
+docker compose down
+docker volume rm mish_keycloak-db-data
+docker compose up -d
+```
+
 `.env.example` is a development file with throwaway credentials. For anything reachable from a
 network start from [`.env.production.example`](.env.production.example) instead — it has no usable
 values, so nothing can be left at a default by accident.
@@ -55,9 +73,12 @@ against the wrong database.
 | development | `start-dev --import-realm --http-relative-path=/auth` | Dev mode, and the demo realms in `keycloak/realms` are imported on first start           |
 | production  | `start --http-enabled=true --http-relative-path=/auth` | Keeps the checks dev mode turns off, and without `--import-realm` the demo users stay out |
 
-Keycloak is told its public URL explicitly (`KC_HOSTNAME_URL`) and runs with both hostname-strict
-settings on, so the issuer, the login redirect and the token endpoint it advertises cannot be
-steered by a forged `Host` header. TLS is terminated at the gateway, which is why Keycloak itself
+Keycloak is told its full public URL explicitly (`KC_HOSTNAME`) and keeps
+`KC_HOSTNAME_BACKCHANNEL_DYNAMIC` off, so the issuer, the login redirect and the token endpoint it
+advertises cannot be steered by a forged `Host` header. It trusts the `X-Forwarded-*` headers
+(`KC_PROXY_HEADERS`) because the gateway replaces whatever the client sent in them; if you put another
+proxy in front of the gateway, its address would be logged as every user's, so tell nginx to take the real one
+from that proxy (`set_real_ip_from` and `real_ip_header`). TLS is terminated at the gateway, which is why Keycloak itself
 serves plain HTTP on the internal network.
 
 The application container runs as an unprivileged user (`mish`, uid 1001), not as root.
