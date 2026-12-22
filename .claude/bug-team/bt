@@ -39,6 +39,7 @@ mkdir -p "$RUNS"
 BT_JAVA_IN_DOCKER=${BT_JAVA_IN_DOCKER:-0}
 BT_QA_HTTP_PORT=${BT_QA_HTTP_PORT:-8080}
 BT_QA_HTTPS_PORT=${BT_QA_HTTPS_PORT:-8443}
+BT_QA_KEYCLOAK_ADMIN_PORT=${BT_QA_KEYCLOAK_ADMIN_PORT:-8181}
 QA_URL="https://localhost:$BT_QA_HTTPS_PORT"
 QA_COMPOSE=(docker compose --progress quiet -p mish-qa --env-file "$LOCK/qa.env" -f "$TOP/infra/docker-compose.yml" -f "$TOP/.claude/bug-team/compose.qa.yml")
 
@@ -156,12 +157,18 @@ case "$cmd" in
     echo "image mish-app:$tag, worktree $TOP, since $(date '+%F %T')" >"$LOCK/owner"
     sed -e "s|^EXTERNAL_BASE_URL=.*|EXTERNAL_BASE_URL=$QA_URL|" \
         -e "s|^HTTP_PORT=.*|HTTP_PORT=$BT_QA_HTTP_PORT|" \
-        -e "s|^HTTPS_PORT=.*|HTTPS_PORT=$BT_QA_HTTPS_PORT|" "$TOP/infra/.env.example" >"$LOCK/qa.env"
+        -e "s|^HTTPS_PORT=.*|HTTPS_PORT=$BT_QA_HTTPS_PORT|" \
+        -e "s|^KEYCLOAK_ADMIN_PORT=.*|KEYCLOAK_ADMIN_PORT=$BT_QA_KEYCLOAK_ADMIN_PORT|" "$TOP/infra/.env.example" >"$LOCK/qa.env"
     echo "MISH_APP_IMAGE=mish-app:$tag" >>"$LOCK/qa.env"
     "${QA_COMPOSE[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
     "${QA_COMPOSE[@]}" up -d >/dev/null
     wait_healthy app keycloak mongo
     restart_gateway
+    if [ -f "$TOP/infra/keycloak/admin-console.sh" ]; then # a branch from before #124 does not have it
+      COMPOSE_PROJECT_NAME=mish-qa COMPOSE_ENV_FILES="$LOCK/qa.env" \
+        COMPOSE_FILE="$TOP/infra/docker-compose.yml:$TOP/.claude/bug-team/compose.qa.yml" \
+        sh "$TOP/infra/keycloak/admin-console.sh"
+    fi
     echo "QA stack up: $QA_URL (empty database, image mish-app:$tag)"
     ;;
 
@@ -188,7 +195,8 @@ case "$cmd" in
   e2e)
     [ -d "$LOCK" ] || die "no QA stack — bt qa-up <tag> first"
     [ $# -gt 0 ] || set -- --project=e2e
-    cd "$TOP" && E2E_BASE_URL="$QA_URL" E2E_HTTP_URL="http://localhost:$BT_QA_HTTP_PORT" npx playwright test "$@"
+    cd "$TOP" && E2E_BASE_URL="$QA_URL" E2E_HTTP_URL="http://localhost:$BT_QA_HTTP_PORT" \
+      E2E_KEYCLOAK_ADMIN_URL="http://localhost:$BT_QA_KEYCLOAK_ADMIN_PORT" npx playwright test "$@"
     ;;
 
   node)

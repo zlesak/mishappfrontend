@@ -93,18 +93,78 @@ describe('gateway', () => {
   });
 });
 
+describe('what the gateway serves of Keycloak', () => {
+  const statements = parseNginx(nginxConf);
+  const keycloakLocation = (statement: Statement) => statement.blocks[2]?.name === 'location /auth/';
+
+  test('nothing gets to Keycloak around the check', () => {
+    const passes = statements.filter(({text}) => /^proxy_pass\s/.test(text) && !/^proxy_pass http:\/\/app:8081$/.test(text));
+    expect(passes.map(({text}) => text)).toEqual(['proxy_pass http://keycloak:8080/auth/']);
+    expect(passes.every(keycloakLocation)).toBe(true);
+    const refusals = statements.filter((statement) => keycloakLocation(statement) && /^return\s/.test(statement.text));
+    expect(refusals.map(({text, blocks}) => [blocks[3]?.name, text])).toEqual([['if ($keycloak_public = 0)', 'return 404']]);
+  });
+
+  test('only the configured realm and the files of its pages are public', () => {
+    const map = statements.filter(({blocks}) => blocks.at(-1)?.name === 'map "$keycloak_realm $uri" $keycloak_public');
+    const rules = map.map(({text}) => text.match(/^(?:"~(\*?)(.*)"|(default))\s+([01])$/)!);
+    expect(rules.length).toBeGreaterThan(1);
+    expect(rules.filter(Boolean).length, 'every line is understood by this test').toBe(rules.length);
+    // As nginx does it: the first expression that matches, else the default. The expressions use only what
+    // PCRE and JavaScript share.
+    const isPublic = (realm: string, uri: string) => {
+      const rule = rules.find(([, flag, pattern]) => pattern !== undefined && new RegExp(pattern, flag ? 'i' : '').test(`${realm} ${uri}`));
+      return (rule ?? rules.find(([, , , fallback]) => fallback))![4] === '1';
+    };
+    for (const realm of ['mock-realm', 'mish', 'my realm', 'mish.v2']) {
+      for (const path of [`realms/${realm}`, `realms/${realm}/`, `realms/${realm}/protocol/openid-connect/auth`, 'resources/abc12/login/x.css', 'resources/abc12/common/x.js']) {
+        expect(isPublic(realm, `/auth/${path}`), `${realm}: ${path}`).toBe(true);
+      }
+      for (const path of [
+        '', 'admin', 'admin/', `admin/${realm}/console/`, 'realms', 'realms/', 'realms/master', 'realms/master/x', `realms/${realm}x`,
+        `realms/x${realm}`, `realms/${realm.toUpperCase()}`, 'realms/mishXv2', `realms/master/realms/${realm}`, `x/realms/${realm}`,
+        `realms/master /auth/realms/${realm}`, `realms/master/x /auth/realms/${realm} /auth/realms/master/x/y`, `realms/${realm}/..;/master`, `realms/${realm}/%2e%2e/master`, `realms/${realm}\\x`,
+        `realms/${realm}\n`, 'resources/abc12/admin/x.js', 'resources/login/x.js',
+      ]) {
+        expect(isPublic(realm, `/auth/${path}`), `${realm}: ${path}`).toBe(false);
+      }
+    }
+    // Even by mistake in .env.
+    for (const realm of ['master', 'Master', '']) {
+      for (const path of ['realms/master', 'realms/Master/x', 'realms/', 'realms//x']) {
+        expect(isPublic(realm, `/auth/${path}`), `"${realm}": ${path}`).toBe(false);
+      }
+    }
+  });
+
+  test('the realm comes from .env', () => {
+    expect(readFileSync('infra/nginx/templates/keycloak-realm.conf.template', 'utf8'))
+      .toMatch(/^map "" \$keycloak_realm \{\s+default "\$\{KEYCLOAK_REALM\}";\s+\}\s*$/m);
+    expect(serviceSettings('gateway')).toMatch(/^\s+KEYCLOAK_REALM: \$\{KEYCLOAK_REALM\}$/m);
+  });
+});
+
+/** One service of the compose file without comments. */
+function serviceSettings(name: string): string {
+  return withoutComments('infra/docker-compose.yml').match(new RegExp(`^ {2}${name}:\\n((?: {3,}.*\\n|\\s*\\n)*)`, 'm'))?.[1] ?? '';
+}
+
+function withoutComments(file: string): string {
+  return readFileSync(file, 'utf8').replace(/(^|\s)#.*$/gm, '$1');
+}
+
 describe('Keycloak', () => {
   // With either setting lost, Keycloak takes the addresses it advertises from the request.
   test('its address is fixed by configuration', () => {
-    const withoutComments = (file: string) => readFileSync(file, 'utf8').replace(/(^|\s)#.*$/gm, '$1');
-    const compose = withoutComments('infra/docker-compose.yml');
-    const service = compose.match(/^ {2}keycloak:\n((?: {3,}.*\n|\s*\n)*)/m)?.[1] ?? '';
+    const service = serviceSettings('keycloak');
     // YAML allows quotes around both the name and the value.
     const settings = [...service.matchAll(/^\s+["']?(KC_HOSTNAME\w*)["']?\s*:\s*(["']?)(.*?)\2\s*$/gm)]
       .map(([, name, , value]) => [name, value]);
     expect(Object.fromEntries(settings)).toEqual({
       KC_HOSTNAME: expect.stringMatching(/^\$\{EXTERNAL_BASE_URL(:\?[^}]*)?\}\/auth$/),
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: 'false',
+      // The one other address, and only for the administration: never the public one or one from outside.
+      KC_HOSTNAME_ADMIN: 'http://localhost:${KEYCLOAK_ADMIN_PORT:-8180}/auth',
     });
     // A separate file could add settings this test does not see.
     expect(service).not.toMatch(/^\s+["']?env_file\b/m);
@@ -112,5 +172,18 @@ describe('Keycloak', () => {
     for (const file of ['infra/docker-compose.yml', 'infra/.env.example', 'infra/.env.production.example']) {
       expect(withoutComments(file), file).not.toContain('--hostname');
     }
+  });
+
+  test('its own port is open on the server only', () => {
+    const compose = withoutComments('infra/docker-compose.yml');
+    // Every published port in the file, whichever service it belongs to.
+    const published = [...compose.matchAll(/^ {4}["']?ports["']?\s*:(.*)\n((?: {6,}.*\n|\s*\n)*)/gm)]
+      .map(([, inline, list]) => [inline.trim(), ...list.split('\n').map((line) => line.trim())].filter(Boolean));
+    expect(published).toEqual([
+      ['- "127.0.0.1:${KEYCLOAK_ADMIN_PORT:-8180}:8080"'],
+      ['- "${HTTP_PORT:-80}:80"', '- "${HTTPS_PORT:-443}:443"'],
+    ]);
+    expect(compose).not.toMatch(/\bnetwork_mode\b/);
+    expect(serviceSettings('keycloak')).toContain('127.0.0.1:');
   });
 });

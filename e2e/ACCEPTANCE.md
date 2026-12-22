@@ -47,6 +47,9 @@ je chování pokryté JUnit nebo Karibu testem, je třída uvedená — to jsou 
 - **Odhlášení na QA stacku (8443)**: Keycloak odmítne `post_logout_redirect_uri=https://localhost:8443`
   (není v redirect URI realmu), takže SSO session v Keycloaku zůstane. AUTH-020 proto ověřuje stranu
   aplikace (zrušená session, správné přesměrování), ne to, že Keycloak znovu chce heslo.
+- **Co brána pouští z Keycloaku** (`keycloak-access`, #124) není pravidlo katalogu, ale vlastnost nasazení. Test
+  administrace potřebuje `E2E_KEYCLOAK_ADMIN_URL` a na stacku předem spuštěný `infra/keycloak/admin-console.sh`; `bt`
+  i CI obojí zařídí, jinak se přeskočí.
 - **SRC-015** bere den v časové zóně prohlížeče, a to ve chvíli, kdy se kapitoly zakládají (první test
   skupiny), ne až když SRC-015 běží – půlnoc mezi tím už výsledek nezmění (#108). Pokud zakládání
   kapitol samo přejde přes půlnoc, okno má dva dny (den před a den po).

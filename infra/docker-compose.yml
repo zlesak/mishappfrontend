@@ -69,6 +69,13 @@ services:
       # document from the request. The application does not need that, because it does not read the
       # document; it is configured to reach Keycloak in-network on http://keycloak:8080/auth.
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "false"
+      # The administration is not public, so its console must not point the browser at the public address.
+      # This covers the console itself; for the sign-in to it run keycloak/admin-console.sh once.
+      KC_HOSTNAME_ADMIN: http://localhost:${KEYCLOAK_ADMIN_PORT:-8180}/auth
+    ports:
+      # Always with 127.0.0.1: without it Docker opens the port to the network, past the host's firewall.
+      # The administrator gets here through an SSH tunnel, see docs/deployment.md.
+      - "127.0.0.1:${KEYCLOAK_ADMIN_PORT:-8180}:8080"
     volumes:
       - ./keycloak/realms:/opt/keycloak/data/import:ro
     depends_on:
@@ -161,6 +168,8 @@ services:
     environment:
       # The only address the gateway redirects to and reports to the services behind it.
       EXTERNAL_BASE_URL: ${EXTERNAL_BASE_URL}
+      # The only realm the gateway lets through to Keycloak.
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM}
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/templates:/etc/nginx/templates:ro

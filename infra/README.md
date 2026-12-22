@@ -29,6 +29,21 @@ refuses to start. Leave `keycloakVersion` in `mock-realm-realm.json` at the vers
 from: Keycloak uses it to decide what to add during import, such as the `basic` scope that puts `sub`
 into access tokens.
 
+### Keycloak administration
+
+The gateway serves only the realm in `KEYCLOAK_REALM` and the files of its sign-in pages. The admin console is
+on a port of its own, bound to 127.0.0.1. Once after the first start run
+
+```bash
+sh keycloak/admin-console.sh
+```
+
+and open <http://localhost:8180/auth/admin/> (`admin` / `local-dev-only-admin`). The script sets the *Frontend URL*
+of the `master` realm; `KC_HOSTNAME_ADMIN` moves only the console, and without the script its sign-in would still go
+to the public address, which does not serve it. Run it again after changing `KEYCLOAK_ADMIN_PORT` or dropping the
+Keycloak database. A second stack on the same machine needs its own `KEYCLOAK_ADMIN_PORT`. On a server, reach the port through an SSH tunnel:
+[docs/deployment.md](../docs/deployment.md#administrace-keycloaku-přes-ssh-tunel).
+
 ### Keycloak data from an older version
 
 Keycloak upgrades its own database on start, and a stack last run with 21.1.1 comes up on 26.8.4 with its
@@ -57,7 +72,8 @@ values, so nothing can be left at a default by accident.
 | `keycloak-db` | PostgreSQL behind Keycloak                                     |
 | `cert-init`   | one-off: generates the gateway's self-signed certificate       |
 
-Only the gateway publishes ports. MongoDB and Keycloak are reachable from the other containers only.
+Only the gateway publishes ports to the network. MongoDB is reachable from the other containers only, Keycloak
+also from this machine itself (`KEYCLOAK_ADMIN_PORT`).
 
 ## Configuration
 
@@ -75,7 +91,8 @@ against the wrong database.
 
 Keycloak is told its full public URL explicitly (`KC_HOSTNAME`) and keeps
 `KC_HOSTNAME_BACKCHANNEL_DYNAMIC` off, so the issuer, the login redirect and the token endpoint it
-advertises cannot be steered by a forged `Host` header. It trusts the `X-Forwarded-*` headers
+advertises cannot be steered by a forged `Host` header. `KC_HOSTNAME_ADMIN` is the one other address, for the
+administration only. It trusts the `X-Forwarded-*` headers
 (`KC_PROXY_HEADERS`) because the gateway replaces or drops whatever the client sent in them; if you put another
 proxy in front of the gateway, its address would be logged as every user's, so tell nginx to take the real one
 from that proxy (`set_real_ip_from` and `real_ip_header`). TLS is terminated at the gateway, which is why Keycloak itself

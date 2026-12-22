@@ -1,0 +1,4 @@
+# Filled in like external-url.conf.template: KEYCLOAK_REALM from .env, as $keycloak_realm.
+map "" $keycloak_realm {
+    default "${KEYCLOAK_REALM}";
+}

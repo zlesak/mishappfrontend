@@ -48,7 +48,8 @@ shows what it resolved). Throwaway scripts, probes and mutants go in the run fol
 
 - **Developer stack** on <https://localhost> (443) from `infra/` with `.env` — the user's. Do not rebuild, restart
   or put test data into it.
-- **QA stack** on <https://localhost:8443>, project `mish-qa`, managed only through `bt qa-*`.
+- **QA stack** on <https://localhost:8443>, project `mish-qa`, managed only through `bt qa-*`. Its Keycloak
+  administration is on <http://localhost:8181/auth/admin/> (`admin` / `local-dev-only-admin`), not behind the gateway.
 - Test realm users on both: teacher `alice` / `password`, student `bart` / `password`.
 - Fixture data from the e2e `setup` project: "E2E Fixture Model", "E2E Fixture Kapitola", "E2E Fixture Kvíz" (one
   open-text question, accepted answer `správná odpověď`). On an empty QA stack, run `bt e2e` (or the setup project)

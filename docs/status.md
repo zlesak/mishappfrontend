@@ -12,7 +12,7 @@ a následné úpravy UI.
 |---|---|---|---|
 | Java (JUnit, Mockito, Karibu) | `src/test/java` | 940 | před posledními úpravami CSS a textů |
 | TypeScript (Vitest) | `src/main/frontend/js/**/*.test.ts` | 78 | ano |
-| E2E (Playwright, projekt `e2e`) | `e2e/*.spec.ts` | 82 (pokrytí katalogu pravidel: `e2e/ACCEPTANCE.md`) | ano |
+| E2E (Playwright, projekt `e2e`) | `e2e/*.spec.ts` | 88 (pokrytí katalogu pravidel: `e2e/ACCEPTANCE.md`) | ano |
 | Přístupnost (axe, projekt `a11y`) | `e2e/axe.spec.ts` | 10 rout × 2 režimy | ano |
 | Použitelnost (projekt `usability`) | `e2e/usability.spec.ts` | 8 úloh | ano |
 | Výkon 3D scény (projekt `perf`) | `e2e/*perf*.spec.ts` | 5 | ano |
@@ -168,6 +168,11 @@ Všech šest vyřešeno, viz [user-testing-findings.md](user-testing-findings.md
   hlaviček s nastavenou adresou a klientovy hlavičky o adrese nahrazuje nebo zahazuje. Požadavky na jiné
   jméno neodmítá, jen z něj žádnou adresu neskládá. Přesměrování hlídá `e2e/navigation-access.spec.ts`,
   seznam hlaviček a tvar adresy `e2e/gateway-config.test.ts`.
+- **Administrace Keycloaku není veřejná (#124).** Brána pouští jen realm z `KEYCLOAK_REALM` a soubory jeho stránek,
+  ostatní odmítne. Správce chodí přes SSH tunel na port, který je jen na serveru
+  ([deployment.md](deployment.md#administrace-keycloaku-přes-ssh-tunel)). Přihlášení do `master` se řídí adresou v tomto realmu, ne
+  `KC_HOSTNAME_ADMIN`, proto ji jednou nastaví `infra/keycloak/admin-console.sh`. Hlídá to
+  `e2e/keycloak-access.spec.ts` a `e2e/gateway-config.test.ts`.
 - **Souběžné úpravy se neztrácejí (#76).** Kapitola, kvíz i model se ukládají jen tehdy, když jsou
   pořád ve verzi, kterou editor načetl. Verzí je existující časové razítko `updated` (žádné nové pole,
   žádná migrace) a kontrola se zápisem je jedna podmíněná operace v Mongu (`VersionedWrites`), takže
