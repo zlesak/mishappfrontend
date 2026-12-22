@@ -63,7 +63,7 @@
     "@vitejs/plugin-react": "6.3.1",
     "@vitest/coverage-v8": "^4.1.12",
     "@vitest/ui": "^4.1.12",
-    "jsdom": "^25.0.1",
+    "jsdom": "^29.1.1",
     "magic-string": "1.5.1",
     "msw": "^2.12.10",
     "rollup-plugin-brotli": "3.1.0",
@@ -244,6 +244,6 @@
       "vite": "8.4.4",
       "vite-plugin-checker": "1.1.0"
     },
-    "hash": "232b7c5e20f29f6eae4d7389e58635188cf5402c92ed4cbfb9717c040ac7d8e0"
+    "hash": "ce4e42d8e6b671cc55c12b3c9ed757053718d85fbfa77c13586ed49991092ff4"
   }
 }
