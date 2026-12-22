@@ -9,7 +9,7 @@ identifikátor, takže se na něj dá odkázat z obhajoby i z hlášení chyby, 
 |---|---|---|---|
 | Jednotkové a komponentové (Java) | JUnit 5, Mockito, Karibu | `src/test/java` | 940 |
 | Jednotkové (TypeScript, 3D vrstva) | Vitest | `src/main/frontend/js/**/*.test.ts` | 78 |
-| End-to-end | Playwright, projekt `e2e` | `e2e/*.spec.ts` | 77 |
+| End-to-end | Playwright, projekt `e2e` | `e2e/*.spec.ts` | 78 |
 | Přístupnost (axe) | Playwright, projekt `a11y` | `e2e/axe.spec.ts` | 10 rout × 2 režimy |
 | Použitelnost (měření) | Playwright, projekt `usability` | `e2e/usability.spec.ts` | 8 úloh |
 | Výkon (aplikace) | k6 | `perf/smoke.js` | 3 profily |
