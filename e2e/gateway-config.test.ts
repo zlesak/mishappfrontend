@@ -103,6 +103,8 @@ describe('what the gateway serves of Keycloak', () => {
     expect(passes.every(keycloakLocation)).toBe(true);
     const refusals = statements.filter((statement) => keycloakLocation(statement) && /^return\s/.test(statement.text));
     expect(refusals.map(({text, blocks}) => [blocks[3]?.name, text])).toEqual([['if ($keycloak_public = 0)', 'return 404']]);
+    // It would send on another path than the one checked.
+    expect(statements.filter(({text}) => /^rewrite\s/.test(text))).toEqual([]);
   });
 
   test('only the configured realm and the files of its pages are public', () => {
@@ -110,6 +112,10 @@ describe('what the gateway serves of Keycloak', () => {
     const rules = map.map(({text}) => text.match(/^(?:"~(\*?)(.*)"|(default))\s+([01])$/)!);
     expect(rules.length).toBeGreaterThan(1);
     expect(rules.filter(Boolean).length, 'every line is understood by this test').toBe(rules.length);
+    // The paths below cannot reveal a rule that opens something they do not name.
+    expect(rules.filter((rule) => rule[4] === '1').map(([, , pattern]) => pattern)).toEqual([
+      '^([^/]+) /auth/realms/\\1(/|$)', '^[^/]+ /auth/resources/[^/]+/(common|login|account)/',
+    ]);
     // As nginx does it: the first expression that matches, else the default. The expressions use only what
     // PCRE and JavaScript share.
     const isPublic = (realm: string, uri: string) => {

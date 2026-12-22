@@ -115,6 +115,10 @@ cp .env.production.example .env && chmod 600 .env   # a vyplnit hodnoty
 docker compose up -d --build
 ```
 
+Aby se správce dostal do administrace Keycloaku, spusťte ještě jednou `sh keycloak/admin-console.sh`, až Keycloak
+naběhne (`docker compose ps` u něj ukáže `healthy`). Proč a jak se do ní chodí, je v části
+[Administrace Keycloaku](#administrace-keycloaku-přes-ssh-tunel).
+
 Do `.env` nastavte `EXTERNAL_BASE_URL` na adresu, pod kterou budete Pi otevírat — buď hostname
 v lokální síti (`https://mish.local`), nebo veřejnou doménu. Pokud `HTTPS_PORT` není 443, patří do
 adresy i port (`https://mish.local:8443`).
@@ -138,6 +142,9 @@ docker compose restart gateway
 ```
 
 S hotovým image použijte místo prvního řádku `docker compose pull app && docker compose up -d`.
+
+Po změně `KEYCLOAK_ADMIN_PORT` a po přechodu z verze, která skript `infra/keycloak/admin-console.sh` ještě neměla, spusťte
+i ten, viz [Administrace Keycloaku](#administrace-keycloaku-přes-ssh-tunel). Jinak se do ní nepřihlásíte; aplikace samotná poběží.
 
 Potřeba jsou oba kroky. Samotný `restart` nechá starý kontejner s původním nastavením a brána pak nemusí
 naběhnout. Samotné `up` nepozná změněný `nginx.conf` a po výměně kontejneru aplikace by brána vracela 502.
@@ -217,7 +224,8 @@ sh keycloak/admin-console.sh
 
 Skript nastaví, aby i přihlášení správce běželo na této adrese. Použije účet z `.env` (`KEYCLOAK_ADMIN_USER`). Pokud
 už jste ho smazali nebo mu změnili heslo, připište jméno správce a skript se na heslo zeptá:
-`sh keycloak/admin-console.sh jmeno`.
+`sh keycloak/admin-console.sh jmeno`. Účtem s druhým faktorem se skript přihlásit neumí; založte si pro něj
+[dočasného správce](#když-se-správce-nemůže-přihlásit) a po přihlášení ho zase smažte.
 
 **Pokaždé, na svém počítači:**
 
@@ -235,11 +243,11 @@ už jste ho smazali nebo mu změnili heslo, připište jméno správce a skript 
 
 | Co se děje | Proč a co s tím |
 |---|---|
-| `bind: Address already in use` | Port 8180 na vašem počítači používá jiný program. Zavřete ho, nebo změňte port (níže). Jiné číslo jen na jedné straně příkazu nestačí, konzole by přesměrovala na původní. |
+| `bind: Address already in use` | Port 8180 na vašem počítači používá jiný program. Zavřete ho, nebo změňte port (níže). Číslo musí být na obou stranách příkazu stejné jako v `KEYCLOAK_ADMIN_PORT`: na jiné adrese Keycloak administraci neotevře a odpoví 404. |
 | `docker compose up` hlásí, že port 8180 je obsazený (`port is already allocated`, `address already in use`) | Používá ho jiný program na serveru a Keycloak kvůli tomu nenaběhne. V `.env` nastavte jiný `KEYCLOAK_ADMIN_PORT` a spusťte příkaz znovu. |
 | Stránka se nenačte vůbec | Neběží příkaz `ssh`, nebo na serveru neběží Keycloak (`docker compose ps`). |
 | `channel … open failed` v okně s `ssh` | Keycloak na serveru neběží nebo má jiný `KEYCLOAK_ADMIN_PORT`, případně SSH server tunely zakazuje (`AllowTcpForwarding`). |
-| Místo přihlášení se otevře veřejná adresa a na ní chyba 404 | Na serveru ještě neproběhl `sh keycloak/admin-console.sh`. |
+| Asi po deseti vteřinách „Something went wrong“ a „Timeout when waiting for 3rd party check iframe message.“ | Na serveru neproběhl `sh keycloak/admin-console.sh`, nebo ne znovu po změně portu. |
 | Po přihlášení se znovu objeví přihlašovací stránka nebo chyba o cookies | Prohlížeč na adrese `http://localhost` neukládá zabezpečené cookies (může se stát v Safari). Použijte jiný. |
 
 **Změna portu.** V `.env` nastavte `KEYCLOAK_ADMIN_PORT` (jen číslo) a spusťte `docker compose up -d`,
@@ -259,7 +267,23 @@ Správce Keycloaku může změnit kterýkoli účet i roli. V administraci vyber
   chce kromě hesla i kód z ní. Totéž udělejte u každého dalšího správce.
 
 Založte si i druhého správce s vlastním telefonem nebo si při nastavení uložte tajný klíč (odkaz **Unable to scan?**) do správce hesel.
-Bez telefonu a bez něj se jinak do administrace nedostanete.
+
+### Když se správce nemůže přihlásit
+
+Po ztrátě telefonu nebo hesla založte na serveru v adresáři `infra` dočasného správce:
+
+```bash
+docker compose stop keycloak
+docker compose run --rm keycloak bootstrap-admin user --username obnova
+docker compose start keycloak
+docker compose restart gateway
+```
+
+Druhý příkaz se zeptá na heslo nového účtu. Než Keycloak znovu naběhne, nejde se přihlásit ani do aplikace. Data zůstanou.
+
+Přes tunel se pak přihlaste jako `obnova`. V realmu `master` otevřete **Users** → svůj účet → **Credentials** a u **Otp** zvolte
+v nabídce se třemi tečkami **Delete**, případně nastavte nové heslo přes **Reset password**. Přihlaste se svým účtem, účet
+`obnova` hned smažte (**Users** → tři tečky u jména → **Delete**) a druhý faktor si nastavte znovu.
 
 ---
 

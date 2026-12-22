@@ -10,7 +10,8 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Then open <https://localhost> and accept the self-signed certificate warning.
+Then open <https://localhost> and accept the self-signed certificate warning. If you need the Keycloak admin console,
+run one more command, see [Keycloak administration](#keycloak-administration).
 
 Test accounts come from the imported Keycloak realm:
 
@@ -40,7 +41,8 @@ sh keycloak/admin-console.sh
 
 and open <http://localhost:8180/auth/admin/> (`admin` / `local-dev-only-admin`). The script sets the *Frontend URL*
 of the `master` realm; `KC_HOSTNAME_ADMIN` moves only the console, and without the script its sign-in would still go
-to the public address, which does not serve it. Run it again after changing `KEYCLOAK_ADMIN_PORT` or dropping the
+to the public address, which does not serve it: the console then stops with "Timeout when waiting for 3rd party check
+iframe message." Run it again after changing `KEYCLOAK_ADMIN_PORT` or dropping the
 Keycloak database. A second stack on the same machine needs its own `KEYCLOAK_ADMIN_PORT`. On a server, reach the port through an SSH tunnel:
 [docs/deployment.md](../docs/deployment.md#administrace-keycloaku-přes-ssh-tunel).
 
@@ -117,6 +119,9 @@ or, with a prebuilt image, `docker compose pull app && docker compose up -d` in 
 steps are needed. `restart` alone keeps the old container with its old settings and mounts, and the gateway may
 then not start. `up` alone does not notice a changed `nginx.conf`, and a gateway that was not restarted after the
 app was recreated answers 502.
+
+After changing `KEYCLOAK_ADMIN_PORT`, or updating from a version that did not have `keycloak/admin-console.sh`, run that script
+too ([Keycloak administration](#keycloak-administration)). Until then only the admin console is unavailable.
 
 A header meant for the services behind the gateway belongs to the shared list in `nginx/nginx.conf`, never
 to a single `location`: nginx would then stop sending the shared ones there.
