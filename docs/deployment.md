@@ -166,7 +166,7 @@ tehdy, když žádný neexistuje.
 
 ## Ochrana přihlašování proti hádání hesel
 
-Přihlašovací stránka je dostupná komukoli z internetu. V administraci Keycloaku vyberte vlevo nahoře
+Přihlašovací stránka je dostupná komukoli z internetu. V administraci Keycloaku vyberte vlevo nahoře přes **Manage realms**
 produkční realm a otevřete **Realm settings → Security defenses → Brute force detection**. Nastavte
 a uložte:
 
