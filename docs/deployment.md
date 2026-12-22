@@ -125,6 +125,9 @@ může být IP adresa (IPv6 v hranatých závorkách). Jméno s diakritikou zapi
 Brána odpoví i pod jiným jménem nebo IP adresou, ale přesměrovává vždy jen na `EXTERNAL_BASE_URL`, i z HTTP
 na HTTPS.
 
+Při změně adresy ji povolte i v Keycloaku u klienta aplikace (*Valid redirect URIs*, *Valid post logout redirect URIs*),
+jinak přihlášení skončí chybou `Invalid parameter: redirect_uri`.
+
 ### Změna nastavení a nová verze
 
 Po změně `.env` spusťte `docker compose up -d` a potom `docker compose restart gateway`. Po stažení nové verze (`git pull`) spusťte
