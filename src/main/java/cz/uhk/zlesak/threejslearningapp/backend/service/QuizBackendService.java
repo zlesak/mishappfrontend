@@ -6,6 +6,7 @@ import cz.uhk.zlesak.threejslearningapp.backend.persistence.MongoCollections;
 import cz.uhk.zlesak.threejslearningapp.backend.persistence.QuizRepository;
 import cz.uhk.zlesak.threejslearningapp.backend.persistence.VersionedWrites;
 import cz.uhk.zlesak.threejslearningapp.common.logging.AuditLog;
+import cz.uhk.zlesak.threejslearningapp.common.logging.Audited;
 import cz.uhk.zlesak.threejslearningapp.domain.common.FilterParameters;
 import cz.uhk.zlesak.threejslearningapp.domain.common.PageResult;
 import cz.uhk.zlesak.threejslearningapp.domain.quiz.QuickQuizEntity;
@@ -46,6 +47,7 @@ public class QuizBackendService {
      * @return the stored quiz.
      */
     @PreAuthorize("hasRole('CREATE_QUIZ')")
+    @Audited(action = AuditLog.Action.CREATE, entityType = "quiz")
     public QuizEntity create(QuizEntity quiz) {
         validate(quiz);
         quiz.setId(null);
@@ -72,14 +74,17 @@ public class QuizBackendService {
      * @throws BackendException.Conflict when the quiz was saved by someone else in the meantime.
      */
     @PreAuthorize("hasRole('CREATE_QUIZ')")
+    @Audited(action = AuditLog.Action.UPDATE, entityType = "quiz")
     public QuizEntity update(QuizEntity quiz) {
         if (quiz.getId() == null || quiz.getId().isBlank()) {
             throw new BackendException.Validation("Kvíz nelze aktualizovat bez ID.");
         }
-        QuizEntity existing = load(quiz.getId(), true);
-        validate(quiz);
+        QuizEntity existing = loadForUpdate(quiz.getId());
+        // Before the content is looked at: someone else's quiz is refused, and audited as such,
+        // whatever was sent for it.
         currentUserProvider.requireAuthorOrTeacher(existing.getCreatorId(),
                 "Kvíz může upravit pouze jeho autor.");
+        validate(quiz);
 
         Instant basedOn = quiz.getUpdated();
         quiz.setCreatorId(existing.getCreatorId() != null ? existing.getCreatorId() : currentUserProvider.requireUserId());
@@ -91,9 +96,8 @@ public class QuizBackendService {
 
         if (versionedWrites.replaceIfUnchanged(quiz, basedOn, QuizEntity.class, MongoCollections.QUIZ) == null) {
             quiz.setUpdated(basedOn);
-            auditLog.failure(AuditLog.Action.UPDATE, "quiz", quiz.getId(), "conflict");
             throw new BackendException.Conflict(
-                    "Kvíz mezitím uložil někdo jiný. Vaše změny nebyly uloženy.", load(quiz.getId(), true));
+                    "Kvíz mezitím uložil někdo jiný. Vaše změny nebyly uloženy.", loadForUpdate(quiz.getId()));
         }
         auditLog.success(AuditLog.Action.UPDATE, "quiz", quiz.getId(), quiz.getName());
         return quiz;
@@ -121,6 +125,7 @@ public class QuizBackendService {
      * @throws BackendException.NotFound when no such quiz exists.
      */
     @PreAuthorize("hasRole('CREATE_QUIZ')")
+    @Audited(action = AuditLog.Action.READ, entityType = "quiz")
     public QuizEntity requireWithAnswers(String quizId) {
         return load(quizId, true);
     }
@@ -163,6 +168,7 @@ public class QuizBackendService {
      * @throws BackendException.NotFound when no such quiz exists.
      */
     @PreAuthorize("hasRole('CREATE_QUIZ')")
+    @Audited(action = AuditLog.Action.DELETE, entityType = "quiz")
     public void delete(String quizId) {
         QuizEntity existing = load(quizId, false);
         currentUserProvider.requireAuthorOrTeacher(existing.getCreatorId(),
@@ -212,6 +218,20 @@ public class QuizBackendService {
             return List.of();
         }
         return quizRepository.findByChapterId(chapterId);
+    }
+
+    /**
+     * Reads the quiz an update is about, both before the save and again when the save matched
+     * nothing. When it is gone, the user has lost an edit, so that is audited: here, because the
+     * exception alone does not tell it from something else the quiz refers to being missing.
+     */
+    private QuizEntity loadForUpdate(String quizId) {
+        try {
+            return load(quizId, true);
+        } catch (BackendException.NotFound e) {
+            auditLog.failure(AuditLog.Action.UPDATE, "quiz", quizId, "deleted");
+            throw e;
+        }
     }
 
     private void validate(QuizEntity quiz) {

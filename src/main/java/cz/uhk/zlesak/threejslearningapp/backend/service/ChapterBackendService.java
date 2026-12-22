@@ -7,6 +7,7 @@ import cz.uhk.zlesak.threejslearningapp.backend.persistence.ListingQueries;
 import cz.uhk.zlesak.threejslearningapp.backend.persistence.MongoCollections;
 import cz.uhk.zlesak.threejslearningapp.backend.persistence.VersionedWrites;
 import cz.uhk.zlesak.threejslearningapp.common.logging.AuditLog;
+import cz.uhk.zlesak.threejslearningapp.common.logging.Audited;
 import cz.uhk.zlesak.threejslearningapp.domain.chapter.ChapterEntity;
 import cz.uhk.zlesak.threejslearningapp.domain.chapter.ChapterFilter;
 import cz.uhk.zlesak.threejslearningapp.domain.chapter.QuickChapterEntity;
@@ -55,6 +56,7 @@ public class ChapterBackendService {
      * @return the stored chapter, with its assigned id and models resolved.
      */
     @PreAuthorize("hasRole('CREATE_CHAPTER')")
+    @Audited(action = AuditLog.Action.CREATE, entityType = "chapter")
     public ChapterEntity create(ChapterEntity chapter) {
         validate(chapter);
         chapter.setId(null);
@@ -84,16 +86,19 @@ public class ChapterBackendService {
      * @throws BackendException.Conflict when the chapter was saved by someone else in the meantime.
      */
     @PreAuthorize("hasRole('CREATE_CHAPTER')")
+    @Audited(action = AuditLog.Action.UPDATE, entityType = "chapter")
     public ChapterEntity update(ChapterEntity chapter) {
         if (chapter.getId() == null || chapter.getId().isBlank()) {
             throw new BackendException.Validation("Kapitolu nelze aktualizovat bez ID.");
         }
-        ChapterEntity existing = load(chapter.getId());
-        validate(chapter);
+        ChapterEntity existing = loadForUpdate(chapter.getId());
 
+        // Before the content is looked at: someone else's chapter is refused, and audited as such,
+        // whatever was sent for it.
         String editorId = currentUserProvider.requireUserId();
         currentUserProvider.requireAuthorOrTeacher(existing.getCreatorId(),
                 "Kapitolu může upravit pouze její autor.");
+        validate(chapter);
 
         Instant basedOn = chapter.getUpdated();
         chapter.setCreatorId(existing.getCreatorId() != null ? existing.getCreatorId() : editorId);
@@ -105,9 +110,8 @@ public class ChapterBackendService {
 
         if (versionedWrites.replaceIfUnchanged(chapter, basedOn, ChapterEntity.class, MongoCollections.CHAPTER) == null) {
             chapter.setUpdated(basedOn);
-            auditLog.failure(AuditLog.Action.UPDATE, "chapter", chapter.getId(), "conflict");
             throw new BackendException.Conflict(
-                    "Kapitolu mezitím uložil někdo jiný. Vaše změny nebyly uloženy.", require(chapter.getId()));
+                    "Kapitolu mezitím uložil někdo jiný. Vaše změny nebyly uloženy.", withDetails(loadForUpdate(chapter.getId())));
         }
 
         ChapterEntity saved = afterWrite(chapter);
@@ -121,9 +125,7 @@ public class ChapterBackendService {
      * @throws BackendException.NotFound when no such chapter exists.
      */
     public ChapterEntity require(String chapterId) {
-        ChapterEntity chapter = resolveModels(load(chapterId));
-        chapter.setQuizzes(quizzesOf(chapterId));
-        return chapter;
+        return withDetails(load(chapterId));
     }
 
     /**
@@ -135,6 +137,7 @@ public class ChapterBackendService {
      * @throws BackendException.NotFound when no such chapter exists.
      */
     @PreAuthorize("hasRole('CREATE_CHAPTER')")
+    @Audited(action = AuditLog.Action.DELETE, entityType = "chapter")
     public void delete(String chapterId) {
         ChapterEntity chapter = load(chapterId);
         currentUserProvider.requireAuthorOrTeacher(chapter.getCreatorId(),
@@ -206,6 +209,12 @@ public class ChapterBackendService {
         return chapterRepository.findByModelIdsContaining(modelId);
     }
 
+    private ChapterEntity withDetails(ChapterEntity chapter) {
+        resolveModels(chapter);
+        chapter.setQuizzes(quizzesOf(chapter.getId()));
+        return chapter;
+    }
+
     private List<QuickQuizEntity> quizzesOf(String chapterId) {
         return quizLookup.getObject().byChapter(chapterId).stream()
                 .map(QuickQuizEntity.class::cast)
@@ -218,6 +227,20 @@ public class ChapterBackendService {
         }
         return chapterRepository.findById(chapterId)
                 .orElseThrow(() -> new BackendException.NotFound("Kapitola s ID " + chapterId + " nebyla nalezena."));
+    }
+
+    /**
+     * Reads the chapter an update is about, both before the save and again when the save matched
+     * nothing. When it is gone, the user has lost an edit, so that is audited: here, because the
+     * exception alone does not tell it from something else the chapter refers to being missing.
+     */
+    private ChapterEntity loadForUpdate(String chapterId) {
+        try {
+            return load(chapterId);
+        } catch (BackendException.NotFound e) {
+            auditLog.failure(AuditLog.Action.UPDATE, "chapter", chapterId, "deleted");
+            throw e;
+        }
     }
 
     private ChapterEntity afterWrite(ChapterEntity saved) {

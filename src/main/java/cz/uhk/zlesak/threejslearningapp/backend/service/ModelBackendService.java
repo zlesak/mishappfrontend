@@ -13,6 +13,7 @@ import cz.uhk.zlesak.threejslearningapp.domain.model.ModelFileEntity;
 import cz.uhk.zlesak.threejslearningapp.domain.model.ModelFilter;
 import cz.uhk.zlesak.threejslearningapp.domain.model.QuickModelEntity;
 import cz.uhk.zlesak.threejslearningapp.common.logging.AuditLog;
+import cz.uhk.zlesak.threejslearningapp.common.logging.Audited;
 import cz.uhk.zlesak.threejslearningapp.domain.texture.QuickTextureEntity;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,6 +57,7 @@ public class ModelBackendService {
      * @return the stored model.
      */
     @PreAuthorize("hasRole('CREATE_CHAPTER')")
+    @Audited(action = AuditLog.Action.CREATE, entityType = "model")
     public QuickModelEntity upload(List<MultipartFile> files,
                                    InputFileDesc metadata,
                                    String description,
@@ -101,16 +103,19 @@ public class ModelBackendService {
      * @throws BackendException.Conflict when the model was saved by someone else in the meantime.
      */
     @PreAuthorize("hasRole('CREATE_CHAPTER')")
+    @Audited(action = AuditLog.Action.UPDATE, entityType = "model")
     public QuickModelEntity update(String modelId,
                                    List<MultipartFile> files,
                                    InputFileDesc metadata,
                                    String description,
                                    boolean advanced,
                                    Instant basedOn) {
-        requireModelRoot(metadata);
-        QuickModelEntity existing = require(modelId);
+        QuickModelEntity existing = loadForUpdate(modelId);
+        // Before the input is looked at: someone else's model is refused, and audited as such,
+        // whatever was sent for it.
         currentUserProvider.requireAuthorOrTeacher(existing.getCreatorId(),
                 "Model může upravit pouze jeho autor.");
+        requireModelRoot(metadata);
         if (!VersionedWrites.sameVersion(existing.getUpdated(), basedOn)) {
             throw conflict(existing);
         }
@@ -136,7 +141,7 @@ public class ModelBackendService {
             // Someone saved between the check above and the write. Their version is the stored one
             // and keeps its files; the ones stored for this attempt belong to nothing.
             fileStorageService.deleteTree(root);
-            throw conflict(require(modelId));
+            throw conflict(loadForUpdate(modelId));
         }
 
         fileStorageService.deleteTree(replaced.getModel());
@@ -157,13 +162,16 @@ public class ModelBackendService {
      *                                   in which case the files being "kept" are no longer the stored ones.
      */
     @PreAuthorize("hasRole('CREATE_CHAPTER')")
+    @Audited(action = AuditLog.Action.UPDATE, entityType = "model")
     public QuickModelEntity renameKeepingFiles(String modelId, String name, Instant basedOn) {
+        QuickModelEntity existing = loadForUpdate(modelId);
+        // Before the input is looked at: someone else's model is refused, and audited as such,
+        // whatever was sent for it.
+        currentUserProvider.requireAuthorOrTeacher(existing.getCreatorId(),
+                "Model může upravit pouze jeho autor.");
         if (name == null || name.isBlank()) {
             throw new BackendException.Validation("Název modelu nesmí být prázdný.");
         }
-        QuickModelEntity existing = require(modelId);
-        currentUserProvider.requireAuthorOrTeacher(existing.getCreatorId(),
-                "Model může upravit pouze jeho autor.");
         if (!VersionedWrites.sameVersion(existing.getUpdated(), basedOn)) {
             throw conflict(existing);
         }
@@ -177,14 +185,27 @@ public class ModelBackendService {
         existing.setUpdated(VersionedWrites.now());
 
         if (versionedWrites.replaceIfUnchanged(existing, basedOn, QuickModelEntity.class, MongoCollections.MODEL) == null) {
-            throw conflict(require(modelId));
+            throw conflict(loadForUpdate(modelId));
         }
         auditLog.success(AuditLog.Action.UPDATE, "model", existing.getId(), existing.getName());
         return existing;
     }
 
+    /**
+     * Reads the model an update is about, both before the save and again when the save matched
+     * nothing. When it is gone, the user has lost an edit, so that is audited: here, because the
+     * exception alone does not tell it from something else the model refers to being missing.
+     */
+    private QuickModelEntity loadForUpdate(String modelId) {
+        try {
+            return require(modelId);
+        } catch (BackendException.NotFound e) {
+            auditLog.failure(AuditLog.Action.UPDATE, "model", modelId, "deleted");
+            throw e;
+        }
+    }
+
     private BackendException.Conflict conflict(QuickModelEntity current) {
-        auditLog.failure(AuditLog.Action.UPDATE, "model", current.getId(), "conflict");
         return new BackendException.Conflict(
                 "Model mezitím uložil někdo jiný. Vaše změny nebyly uloženy.", current);
     }
@@ -230,6 +251,7 @@ public class ModelBackendService {
      * @param modelId id of the model.
      */
     @PreAuthorize("hasRole('CREATE_CHAPTER')")
+    @Audited(action = AuditLog.Action.DELETE, entityType = "model")
     public void delete(String modelId) {
         QuickModelEntity model = require(modelId);
         currentUserProvider.requireAuthorOrTeacher(model.getCreatorId(),
