@@ -9,6 +9,7 @@ import cz.uhk.zlesak.threejslearningapp.components.buttons.CreateModelButton;
 import cz.uhk.zlesak.threejslearningapp.components.containers.UploadLabelContainer;
 import cz.uhk.zlesak.threejslearningapp.components.inputs.files.FileUpload;
 import cz.uhk.zlesak.threejslearningapp.components.inputs.files.ModelFilesDropZone;
+import cz.uhk.zlesak.threejslearningapp.components.inputs.files.UploadLimits;
 import cz.uhk.zlesak.threejslearningapp.components.inputs.textFields.NameTextField;
 import cz.uhk.zlesak.threejslearningapp.components.notifications.WarningNotification;
 import cz.uhk.zlesak.threejslearningapp.domain.texture.QuickTextureEntity;
@@ -184,7 +185,7 @@ public class ModelUploadForm extends Scroller implements I18nAware {
         }
 
         if (name.endsWith(".csv")) {
-            csvFileUpload.acceptFile(file);
+            acceptIfRoom(csvFileUpload, fileName, file);
             return;
         }
 
@@ -192,12 +193,20 @@ public class ModelUploadForm extends Scroller implements I18nAware {
             if (mainTextureFileUpload.getUploadedFiles().isEmpty()) {
                 mainTextureFileUpload.acceptFile(file);
             } else {
-                otherTexturesFileUpload.acceptFile(file);
+                acceptIfRoom(otherTexturesFileUpload, fileName, file);
             }
             return;
         }
 
         new WarningNotification(text("modelUploadForm.dropZone.unsupported", fileName));
+    }
+
+    private void acceptIfRoom(FileUpload field, String fileName, InputStreamMultipartFile file) {
+        if (field.hasRoomForFile()) {
+            field.acceptFile(file);
+        } else {
+            new WarningNotification(text("modelUploadForm.dropZone.fieldFull", fileName, UploadLimits.MAX_FILES_PER_FIELD));
+        }
     }
 
     private String createDataUrl(String fileName, String contentType, InputStream inputStream) {

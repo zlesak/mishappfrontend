@@ -1,6 +1,7 @@
 package cz.uhk.zlesak.threejslearningapp;
 
 import com.vaadin.flow.server.VaadinService;
+import cz.uhk.zlesak.threejslearningapp.components.inputs.files.UploadLimits;
 import cz.uhk.zlesak.threejslearningapp.testsupport.KaribuSpringTestSupport;
 import cz.uhk.zlesak.threejslearningapp.testsupport.OAuthTestConfig;
 import org.junit.jupiter.api.AfterEach;
@@ -29,8 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ActiveProfiles("test")
 @Import(OAuthTestConfig.class)
 class MaxRequestBodySizeTest {
-    /** The largest ZIP the chapter import accepts, see FileUpload. */
-    private static final long LARGEST_IMPORT_BYTES = 50L * 1024 * 1024;
+    /** The largest ZIP the chapter import accepts. */
+    private static final long LARGEST_IMPORT_BYTES = UploadLimits.MAX_FILE_BYTES;
 
     @Autowired
     private ApplicationContext applicationContext;

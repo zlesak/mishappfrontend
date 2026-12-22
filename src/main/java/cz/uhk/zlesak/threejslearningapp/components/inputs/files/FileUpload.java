@@ -7,8 +7,6 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.shared.Tooltip;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
-import com.vaadin.flow.server.streams.InMemoryUploadHandler;
-import com.vaadin.flow.server.streams.UploadHandler;
 import cz.uhk.zlesak.threejslearningapp.common.InputStreamMultipartFile;
 import cz.uhk.zlesak.threejslearningapp.components.notifications.ErrorNotification;
 import cz.uhk.zlesak.threejslearningapp.i18n.I18nAware;
@@ -24,7 +22,7 @@ import java.util.function.BiConsumer;
 /**
  * Custom upload component that allows multiple file uploads with a memory buffer.
  * It provides listeners for file upload success, removal, and rejection.
- * It also supports setting accepted file types and a maximum file size.
+ * It also supports setting accepted file types. The size and number of files are in {@link UploadLimits}.
  */
 @Getter
 @Scope("prototype")
@@ -35,6 +33,7 @@ public class FileUpload extends Upload implements I18nAware {
     @Setter
     private BiConsumer<String, InputStreamMultipartFile> uploadListener;
     private final boolean canNameFiles;
+    private final int fileLimit;
 
     /**
      * Constructor for UploadComponent.
@@ -58,8 +57,15 @@ public class FileUpload extends Upload implements I18nAware {
     public FileUpload(List<String> acceptedFileTypes, boolean maxOneFile, boolean canNameFiles, boolean dragAndDropEnabled) {
         super();
         this.canNameFiles = canNameFiles;
-        InMemoryUploadHandler temporaryFileUploadHandler = UploadHandler.inMemory(
+        this.fileLimit = maxOneFile ? 1 : UploadLimits.MAX_FILES_PER_FIELD;
+        setUploadHandler(new LimitedUploadHandler(this,
+                () -> hasRoomForFile() ? null : UploadLimits.tooManyFiles(this, fileLimit),
                 (metadata, data) -> {
+                    // Several uploads may have started while there was still room.
+                    if (!hasRoomForFile()) {
+                        new ErrorNotification(UploadLimits.tooManyFiles(this, fileLimit));
+                        return;
+                    }
                     String fileName = metadata.fileName();
                     InputStreamMultipartFile uploadedMultipartFile;
                     uploadedMultipartFile = new InputStreamMultipartFile(new ByteArrayInputStream(data), fileName, null);
@@ -72,13 +78,11 @@ public class FileUpload extends Upload implements I18nAware {
                         HorizontalLayout fileRow = getHorizontalLayout(fileName, uploadedMultipartFile);
                         fileListLayout.add(fileRow);
                     }
-                });
-        setUploadHandler(temporaryFileUploadHandler);
-        if (maxOneFile) {
-            setMaxFiles(1);
-        }
+                }));
+        setMaxFiles(fileLimit);
+        setMaxFileSize(UploadLimits.MAX_FILE_BYTES);
+        setI18n(UploadLimits.messages(this, fileLimit));
         setAcceptedFileTypes(acceptedFileTypes);
-        setMaxFileSize(50 * 1024 * 1024);
         if (dragAndDropEnabled) {
             setDropLabel(new Span(text("upload.dropLabel.information")));
         } else {
@@ -179,6 +183,13 @@ public class FileUpload extends Upload implements I18nAware {
                     this.files.push(file);
                     this.requestContentUpdate();
                 """, file.getOriginalFilename());
+    }
+
+    /**
+     * @return whether another file fits into this field
+     */
+    public boolean hasRoomForFile() {
+        return uploadedFiles.size() < fileLimit;
     }
 
     /**

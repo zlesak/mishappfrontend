@@ -54,6 +54,10 @@ je chování pokryté JUnit nebo Karibu testem, je třída uvedená — to jsou 
   skupiny), ne až když SRC-015 běží – půlnoc mezi tím už výsledek nezmění (#108). Pokud zakládání
   kapitol samo přejde přes půlnoc, okno má dva dny (den před a den po).
 
+- **Limity nahrávání** (50 MB na soubor, 50 souborů v jednom poli) e2e neověřuje: vyžadovalo by to
+  přenášet desítky megabajtů. Hlídá je JUnit `UploadServerLimitsTest`; že jen vyučující a administrátor
+  smí poslat velký požadavek, hlídá `LargeRequestFilterTest`.
+
 ## Nalezeno při psaní (starý systém, neopraveno)
 
 1. **Klik do textury: seznam oblastí se studentovi nezobrazí.** `TextureClickQuestionRendererComponent`

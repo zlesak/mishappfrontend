@@ -7,6 +7,7 @@
   "modelUploadForm.dropZone.button": "Vybrat soubory (.obj, .glb, .jpg, .csv)",
   "modelUploadForm.dropZone.modelAlreadyPresent": "Model už je nahraný, soubor {0} nebyl zařazen. Nejdřív odeberte stávající model.",
   "modelUploadForm.dropZone.unsupported": "Soubor {0} se nepodařilo zařadit. Podporované přípony jsou .obj, .glb, .jpg a .csv.",
+  "modelUploadForm.dropZone.fieldFull": "Soubor {0} nebyl zařazen, další už přidat nejde. Největší povolený počet je {1}.",
   "modelUploadForm.uploadModel.label": "Nahrát model",
   "modelUploadForm.mainTexture.label": "Hlavní textura",
   "modelUploadForm.otherTextures.label": "Další textury",

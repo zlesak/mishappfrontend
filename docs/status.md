@@ -183,6 +183,13 @@ Všech šest vyřešeno, viz [user-testing-findings.md](user-testing-findings.md
   U modelu se volí název a „soubory a vzhled“ jako celek: uložená verze si soubory ponechá beze
   změny, odmítnuté nahrání po sobě v GridFS smaže jen to, co samo uložilo.
 
+- **Limity velikosti hlídá server (#123).** Nahraný soubor smí mít 50 MB a jedno pole pojme nejvýš
+  50 souborů (pole pro model, hlavní texturu a import kapitoly jeden). Limity jsou na jednom místě,
+  v `UploadLimits`, pro prohlížeč i pro server. Větší požadavek než 1 MB přijme aplikace jen od vyučujícího
+  nebo administrátora (`LargeRequestFilter`), protože nikdo jiný obsah neukládá. Limit platí na
+  požadavek, ne na adresu: celá třída může sdílet jednu. Push kanál je jednosměrný, od serveru
+  k prohlížeči (`PushConfig`), takže `@Push` musí zůstat na `WEBSOCKET_XHR`.
+
 - **Řádkové výpisy místo dlaždic** (varianta B zadání). Dlaždice v pětisloupcové mřížce byla široká
   asi 240 px, takže se v ní všechno zkracovalo výpustkou a karta kapitoly potřebovala
   `ResizeObserver`, který jen počítal, kolik názvů modelů se vejde.
