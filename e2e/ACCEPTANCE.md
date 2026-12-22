@@ -123,7 +123,7 @@ je chování pokryté JUnit nebo Karibu testem, je třída uvedená — to jsou 
 | FILE-016 | Uvozovka v názvu souboru nerozbije hlavičku Content-Disposition. | platí | **ne** — Vyžaduje soubor s uvozovkou v názvu. JUnit `ModelDownloadControllerTest`. |
 | FILE-017 | Název s diakritikou se pošle v parametru filename* kódovaném v UTF-8 (RFC 5987). | platí | **ne** — Vyžaduje nahrát soubor s diakritikou v názvu; hlavička je pokrytá JUnit `ModelDownloadControllerTest`. |
 | FILE-018 | Soubor uložený bez názvu se stáhne s hlavičkou Content-Disposition: attachment bez názvu; typ obsahu je uložen… | platí | `navigation-access` „FILE-018, FILE-020 …“ (attachment s názvem); soubor bez názvu jen JUnit |
-| FILE-019 | Stažení ověří, že soubor patří do stromu modelu, ke kterému má volající přístup; jinak je odmítnuto a zapsáno … | bug ve starém systému | mimo rozsah: starý systém se chová jinak (bug), akceptace ho neověřuje |
+| FILE-019 | Stažení ověří, že soubor patří do stromu modelu, ke kterému má volající přístup; jinak je odmítnuto a zapsáno … | bug ve starém systému | mimo rozsah: katalog ho vede jako bug starého systému; od #74 opraveno, kryje JUnit `ModelDownloadAccessTest` |
 | FILE-020 | Adresa souboru pro prohlížeč je /api/model/download/{id}; id, které by mohlo opustit cestu, se odmítne. | platí | `navigation-access` „FILE-018, FILE-020 …“ |
 | FILE-021 | Z adresy se id souboru přečte jako úsek za /api/model/download/ do ? nebo /; adresa mimo tuto cestu nebo s prá… | platí | **ne** — Pomocná funkce klienta. JUnit `ModelFileUrlTest`. |
 

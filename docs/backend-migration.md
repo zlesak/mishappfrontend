@@ -40,7 +40,9 @@ Uvnitř aplikace:
 | Perzistence | `backend.persistence` | MongoDB a GridFS |
 
 Jediný HTTP endpoint, který zůstal, je `/api/model/download/{id}` — Three.js si modely stahuje přímo
-v prohlížeči.
+v prohlížeči. Vydá jen soubor, který je součástí stromu některého uloženého modelu (modely vidí každý
+přihlášený); na cokoli jiného v GridFS odpoví stejným 404 jako na neexistující soubor. Pravidlo drží
+`ModelFileAccessService`, přes který čte soubory i samotné UI.
 
 ---
 
