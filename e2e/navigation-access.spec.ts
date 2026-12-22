@@ -53,8 +53,10 @@ test('AUTH-019: only health and sign-out answer without a session; model files d
 });
 
 test('a forged Host header does not steer the addresses Keycloak advertises', async ({playwright, baseURL}) => {
-  // Whoever controls these addresses receives the authorization code and the client secret. They are
-  // fixed by KC_HOSTNAME and KC_HOSTNAME_BACKCHANNEL_DYNAMIC in infra/docker-compose.yml.
+  // Whoever controls these addresses receives the authorization code and the client secret. This checks
+  // the stack as a whole: the gateway replaces the forged headers, so Keycloak never sees them. That
+  // Keycloak would not follow them either is up to KC_HOSTNAME and KC_HOSTNAME_BACKCHANNEL_DYNAMIC in
+  // infra/docker-compose.yml, which gateway-config.test.ts guards.
   const anonymous = await playwright.request.newContext({baseURL, ignoreHTTPSErrors: true});
   const response = await anonymous.get('/auth/realms/mock-realm/.well-known/openid-configuration', {
     headers: {Host: 'evil.example', 'X-Forwarded-Host': 'evil.example'},
@@ -64,6 +66,52 @@ test('a forged Host header does not steer the addresses Keycloak advertises', as
   const keycloak = new URL('/auth/', baseURL).href;
   for (const key of ['issuer', 'authorization_endpoint', 'token_endpoint', 'jwks_uri', 'userinfo_endpoint']) {
     expect(discovery[key].slice(0, keycloak.length), key).toBe(keycloak);
+  }
+  await anonymous.dispose();
+});
+
+// Every way a request can claim another address. The gateway replaces or drops all of them
+// (infra/nginx/nginx.conf), so what it redirects to depends on EXTERNAL_BASE_URL alone.
+const FORGED_ADDRESSES: Record<string, Record<string, string>> = {
+  'no forged header': {},
+  'Host': {Host: 'evil.example'},
+  'Forwarded': {Forwarded: 'host=evil.example;proto=http'},
+  'X-Forwarded-Host, -Port and -Proto': {
+    'X-Forwarded-Host': 'evil.example', 'X-Forwarded-Port': '444', 'X-Forwarded-Proto': 'http',
+  },
+  'X-Forwarded-Prefix': {'X-Forwarded-Prefix': '/evil'},
+};
+
+// One path per location in the gateway, because nginx drops the shared headers from any location that
+// sets one of its own; /auth has no trailing slash, so there it is nginx itself that redirects.
+for (const [path, target] of [
+  ['/chapters', '/oauth2/authorization/'],
+  ['/VAADIN/push', '/oauth2/authorization/'],
+  ['/auth', '/auth/'],
+] as const) {
+  test(`a forged address does not steer the redirect from ${path}`, async ({playwright, baseURL}) => {
+    const anonymous = await playwright.request.newContext({baseURL, ignoreHTTPSErrors: true});
+    const expected = new URL(target, baseURL).href;
+    for (const [name, headers] of Object.entries(FORGED_ADDRESSES)) {
+      const response = await anonymous.get(path, {headers, maxRedirects: 0});
+      expect([301, 302], name).toContain(response.status());
+      // A relative Location is resolved the way a browser does it, against the address it asked for.
+      const location = new URL(response.headers()['location'], new URL(path, baseURL)).href;
+      expect.soft(location.slice(0, expected.length), name).toBe(expected);
+    }
+    await anonymous.dispose();
+  });
+}
+
+test('a forged address does not steer the redirect from plain HTTP', async ({playwright, baseURL}) => {
+  // The HTTP port cannot be told from the HTTPS one unless both are the standard ones.
+  const httpURL = process.env.E2E_HTTP_URL ?? (new URL(baseURL!).port ? undefined : baseURL!.replace(/^https:/, 'http:'));
+  test.skip(!httpURL, 'custom HTTPS port: set E2E_HTTP_URL to the address of the HTTP port');
+  const anonymous = await playwright.request.newContext({baseURL: httpURL});
+  for (const [name, headers] of Object.entries(FORGED_ADDRESSES)) {
+    const response = await anonymous.get('/chapters?a=1', {headers, maxRedirects: 0});
+    expect(response.status(), name).toBe(301);
+    expect.soft(response.headers()['location'], name).toBe(new URL('/chapters?a=1', baseURL).href);
   }
   await anonymous.dispose();
 });
