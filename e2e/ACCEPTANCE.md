@@ -358,8 +358,8 @@ je chování pokryté JUnit nebo Karibu testem, je třída uvedená — to jsou 
 
 | ID | Pravidlo (zkráceně) | Stav | e2e scénář / proč ne |
 |---|---|---|---|
-| DATA-001 | Kvíz uložený před restartem jde po restartu přečíst a upravit, aniž by služba předtím cokoli zapsala; platí pr… | bug ve starém systému | mimo rozsah: starý systém se chová jinak (bug), akceptace ho neověřuje |
-| DATA-002 | Totéž platí pro výsledky kvízů s odeslanými odpověďmi všech šesti typů. | bug ve starém systému | mimo rozsah: starý systém se chová jinak (bug), akceptace ho neověřuje |
+| DATA-001 | Kvíz uložený před restartem jde po restartu přečíst a upravit, aniž by služba předtím cokoli zapsala; platí pr… | bug ve starém systému | mimo rozsah: katalog ho vede jako bug starého systému; od #96 opraveno, čtení po startu kryje JUnit `StoredQuizReadingTest` |
+| DATA-002 | Totéž platí pro výsledky kvízů s odeslanými odpověďmi všech šesti typů. | bug ve starém systému | mimo rozsah: katalog ho vede jako bug starého systému; od #96 opraveno, čtení po startu kryje JUnit `StoredQuizReadingTest` |
 | DATA-003 | Druh otázky, odpovědi a odeslané odpovědi se v uložených datech pozná podle pole _class s krátkým názvem (Mult… | neplatí (bez migrace, D8) | mimo rozsah: převod dat, D8 |
 | DATA-004 | Kvízy uložené před sjednocením konvencí se musí převést: correctItems z 1-based na 0-based, correctMatches z {… | neplatí (bez migrace, D8) | mimo rozsah: převod dat, D8 |
 

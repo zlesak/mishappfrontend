@@ -56,10 +56,9 @@ shows what it resolved). Throwaway scripts, probes and mutants go in the run fol
 
 ## Known traps
 
-- **#96** — after an app restart, chapter detail and quizzes fail to load ("Failed to instantiate … Class is
-  abstract") for the rest of the process, unless a quiz was written before anything read one. `bt restart-probe`
-  shows it. Until #96 is fixed, a restart-probe failure on *chapter* and *quiz* with that message is the known bug,
-  not a regression — any other failure is.
+- **#96** (fixed) — after an app restart, chapter detail and quizzes failed to load ("Failed to instantiate … Class is
+  abstract") for the rest of the process, unless a quiz was written before anything read one. The e2e suite cannot see
+  this, because its setup writes a quiz first; `bt restart-probe` can. Any `FAIL` line of the probe is now a regression.
 - The gateway (nginx) resolves the app once at start; `bt` restarts it after app restarts. Do the same if you ever
   recreate the app container by hand.
 - A wrong Keycloak password in Playwright looks like a timeout (#61).
