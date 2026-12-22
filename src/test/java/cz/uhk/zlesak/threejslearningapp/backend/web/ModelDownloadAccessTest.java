@@ -127,6 +127,7 @@ class ModelDownloadAccessTest {
                 assertThat(fields(entry))
                         .containsEntry("event.action", "download")
                         .containsEntry("event.outcome", "denied")
+                        .containsEntry("mish.reason", "not-in-model")
                         .containsEntry("mish.entity.id", ORPHAN));
     }
 
