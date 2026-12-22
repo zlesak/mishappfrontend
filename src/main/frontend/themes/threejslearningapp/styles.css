@@ -1,3 +1,7 @@
+/* The LumoUtility classes the views use; Vaadin 25.3 no longer loads them through theme.json. First on
+   purpose: they have the same specificity as our own classes, which have to be able to override them.
+   @StyleSheet(Lumo.UTILITY_STYLESHEET) on the application class would load them after this file. */
+@import '@vaadin/vaadin-lumo-styles/utility.css';
 @import url('./main-layout.css');
 @import url('./responsive.css');
 @import url('./components/logo-theme-switcher.css');

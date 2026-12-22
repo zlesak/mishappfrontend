@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.function.DeploymentConfiguration;
 import com.vaadin.flow.internal.CurrentInstance;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteParameters;
@@ -53,6 +54,12 @@ public final class VaadinTestSupport {
 
         Router router = new Router(routeRegistry);
         when(service.getRouter()).thenReturn(router);
+
+        // Vaadin checks the scheme of every URL given to an Anchor or Page.setLocation against this
+        // configuration. The real default list, so the tests see the same check the browser would.
+        var deploymentConfiguration = mock(DeploymentConfiguration.class);
+        when(deploymentConfiguration.getUrlSafeSchemes()).thenCallRealMethod();
+        when(service.getDeploymentConfiguration()).thenReturn(deploymentConfiguration);
 
         var session = mock(VaadinSession.class);
         doNothing().when(session).checkHasLock();

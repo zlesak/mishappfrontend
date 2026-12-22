@@ -39,6 +39,21 @@ async function scan(page: Page) {
     .analyze();
 }
 
+/**
+ * Takes tabindex="-1" off the scroll container inside every vaadin-tabs before a scan.
+ *
+ * Vaadin 25.3 put it there, whatever tabs we use. axe takes anything focusable for a child of its own,
+ * so it reports the container as a stranger in the tablist (aria-required-children) and never gets to
+ * the tabs behind it. Ignoring that finding would therefore let through any wrong child of a tablist;
+ * without the attribute the rule checks the real tabs. The container cannot be reached by keyboard
+ * either way. Delete this once Vaadin no longer sets the attribute.
+ */
+async function exposeTabsToAxe(page: Page) {
+  await page.evaluate(() => document.querySelectorAll('vaadin-tabs').forEach(
+    (tabs) => tabs.shadowRoot?.querySelector('#scroll[tabindex="-1"]')?.removeAttribute('tabindex'),
+  ));
+}
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`no serious or critical accessibility violations in the ${colorScheme} colour scheme`, async ({page}) => {
     test.setTimeout(300000);
@@ -54,6 +69,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         // Vaadin renders progressively; without this the sweep can run against a half-built page and
         // report absences that resolve a moment later.
         await page.waitForTimeout(1500);
+        await exposeTabsToAxe(page);
 
         const results = await scan(page);
         const blocking = results.violations.filter(
