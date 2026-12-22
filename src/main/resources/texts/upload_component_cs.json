@@ -3,5 +3,8 @@
   "upload.file": "Nahrát soubor",
   "upload.file.format.info.multiple": "Nahrajte soubory ve formátu",
   "upload.file.format.info.single": "Nahrajte jeden soubor ve formátu",
-  "upload.dropLabel.information": "Přetáhněte soubor sem nebo klikněte na Nahrát soubor"
+  "upload.dropLabel.information": "Přetáhněte soubor sem nebo klikněte na Nahrát soubor",
+  "upload.error.fileTooBig": "Soubor je příliš velký. Největší povolená velikost je {0} MB.",
+  "upload.error.tooManyFiles": "Další soubor už sem nahrát nejde. Největší povolený počet je {0}.",
+  "upload.error.refused": "Soubor nebyl přijat. Pokud vás aplikace mezitím odhlásila, přihlaste se znovu."
 }

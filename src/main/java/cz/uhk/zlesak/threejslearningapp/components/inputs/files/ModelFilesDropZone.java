@@ -3,7 +3,6 @@ package cz.uhk.zlesak.threejslearningapp.components.inputs.files;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.upload.Upload;
-import com.vaadin.flow.server.streams.UploadHandler;
 import cz.uhk.zlesak.threejslearningapp.common.InputStreamMultipartFile;
 import cz.uhk.zlesak.threejslearningapp.components.notifications.ErrorNotification;
 import cz.uhk.zlesak.threejslearningapp.i18n.I18nAware;
@@ -38,11 +37,13 @@ public class ModelFilesDropZone extends Upload implements I18nAware {
         super();
         addClassName("model-files-dropzone");
         setAcceptedFileTypes(ACCEPTED.toArray(new String[0]));
-        setMaxFileSize(50 * 1024 * 1024);
+        // No limit on the number of files here: the fields they are sorted into have their own.
+        setMaxFileSize(UploadLimits.MAX_FILE_BYTES);
+        setI18n(UploadLimits.messages(this, UploadLimits.MAX_FILES_PER_FIELD));
         setDropLabel(new Span(text("modelUploadForm.dropZone.label")));
         setUploadButton(new Button(text("modelUploadForm.dropZone.button")));
 
-        setUploadHandler(UploadHandler.inMemory((metadata, data) -> {
+        setUploadHandler(new LimitedUploadHandler(this, () -> null, (metadata, data) -> {
             String fileName = metadata.fileName();
             router.accept(fileName, new InputStreamMultipartFile(new ByteArrayInputStream(data), fileName, null));
             // The file now lives in its own section; leaving a chip here as well would suggest it had
